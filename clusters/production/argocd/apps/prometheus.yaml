@@ -30,12 +30,6 @@ spec:
       - CreateNamespace=true
       - ServerSideApply=true
       - RespectIgnoreDifferences=true
-  ignoreDifferences:
-    - group: admissionregistration.k8s.io
-      kind: MutatingWebhookConfiguration
-      jsonPointers:
-        - /webhooks
-    - group: admissionregistration.k8s.io
-      kind: ValidatingWebhookConfiguration
-      jsonPointers:
-        - /webhooks
+  # no ignoreDifferences for the operator's admission webhooks: they are off (prometheus/values.yaml
+  # admissionWebhooks.enabled false), and the /webhooks it ignored whole would hide every change to them once on (the
+  # istio-1.32 review's finding, 2026-11-29, swept: istiod's and istio-base's ignore only what istiod writes)
