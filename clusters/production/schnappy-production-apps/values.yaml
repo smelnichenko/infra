@@ -294,7 +294,7 @@ tracing:
 smokeTest:
   enabled: true
   # by digest as well as tag (a Docker Hub tag can move): Renovate moves both
-  image: grafana/k6:1.8.3@sha256:2cd9cd09e4119340a122aaf06f30cf3009c19db23b87954909fba0d3eda58e08
+  image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
   baseUrl: https://pmon.dev
   clientSecretName: schnappy-k6-smoke
 
