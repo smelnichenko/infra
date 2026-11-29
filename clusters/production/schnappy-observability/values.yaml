@@ -23,6 +23,9 @@ clickhouse:
     enabled: true
     endpoint: http://192.168.11.5:9000
     storeIps: [192.168.11.4, 192.168.11.5, 192.168.11.6]
+    # production's own, as its other images here: the chart default moved it unseen in this repo's diff (the
+    # wave-patches review, 2026-11-29)
+    rcloneImage: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
 
 fluentbit:
   enabled: true

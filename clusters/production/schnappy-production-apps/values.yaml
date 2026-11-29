@@ -275,6 +275,11 @@ masiService:
     bcc: sergei.melnichenko@gmail.com
   browser:
     enabled: true
+    # production's own: seven minors moved by the chart default unseen in this repo's diff (the wave-patches review,
+    # 2026-11-29)
+    image:
+      repository: ghcr.io/browserless/chromium
+      tag: "v2.64.4@sha256:cee2fee0b7c92dfb70f0ab0738801a358b8548e5fdb954d5ca9315e459d11a71"
     existingSecret: schnappy-production-masi-browser
     resources:
       requests: { cpu: 25m, memory: 512Mi }
