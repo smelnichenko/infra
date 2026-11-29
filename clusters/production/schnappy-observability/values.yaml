@@ -156,8 +156,7 @@ grafana:
 
 alertmanager:
   enabled: true
-  # production's own, as Grafana's, Mimir's and Tempo's above: a chart default moved it unseen in this repo's diff
-  # (wave-patches would have taken it to 0.35 - the review, 2026-11-28)
+  # production's own, as Grafana's, Mimir's and Tempo's above: a chart default would move it unseen in this repo's diff
   image: prom/alertmanager:v0.35.1
   logLevel: debug
   existingSecret: schnappy-alertmanager
