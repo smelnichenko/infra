@@ -117,6 +117,9 @@ scylla:
 # so its volume holds nothing that cannot be made again. The operator's yes, 2026-11-12, after the Vagrant rehearsal
 opensearch:
   enabled: true
+  # production's own: a store that cannot go back, its digest moved by the chart default unseen in this repo's diff
+  # (the wave-patches review, 2026-11-29)
+  image: opensearchproject/opensearch:3.9.0@sha256:3bf4fe26aeb9f7b03c0ebcb1302bb24e855ee6b89fd926d26a71a83ef6f7e076
   storage:
     size: 10Gi
     storageClass: local-path
@@ -163,6 +166,9 @@ strimzi:
     enabled: true
     endpoint: http://192.168.11.5:9000
     storeIps: [192.168.11.4, 192.168.11.5, 192.168.11.6]
+    # production's own, as the other images here: the chart default moved it unseen in this repo's diff (the
+    # wave-patches review, 2026-11-29)
+    rcloneImage: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
 
 cnpg:
   enabled: true
