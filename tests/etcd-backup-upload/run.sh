@@ -29,6 +29,12 @@ fi
 if [ -n "${CI_STEP_IMAGE_CHECK:-}" ] && [ "$CI_STEP_IMAGE_CHECK" != "$want" ]; then
   echo "FAIL the CI step's image ($CI_STEP_IMAGE_CHECK) is not the upload container's ($want)"; fails=$((fails + 1))
 fi
+# every rclone the manifest runs is the upload container's image: its chmod init container runs rclone's image too, and
+# one moved alone would run a version this never ran (the wave-patches review, 2026-11-29)
+rclones=$(awk '/^ +image: rclone\/rclone:/ { print $2 }' "$M" | sort -u)
+if [ "$rclones" != "$want" ] || [ "$(grep -c '^ *image: rclone/rclone:' "$M")" -lt 2 ]; then
+  echo "FAIL the manifest's rclone images are not each the upload container's ($want): $(echo $rclones)"; fails=$((fails + 1))
+fi
 command -v rclone > /dev/null || { echo "FAIL no rclone here - run it in the upload container's image (above)"; exit 1; }
 # the store: rclone's remote "pi" a local directory (the manifest's env names an s3 one; the type set here wins)
 store() {
