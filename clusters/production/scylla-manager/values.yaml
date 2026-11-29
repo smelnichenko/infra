@@ -1,4 +1,5 @@
-# Scylla Manager 3.12.1, the 3.12 line's newest (the chart v1.22.0 ships 3.12.0); by digest as the chart pins its own
+# Scylla Manager 3.12.1, the 3.12 line's newest - held back on purpose: the chart v1.23.0 ships 3.13.0, which moves in
+# a unit of its own; by digest as the chart pins its own
 image:
   tag: 3.12.1@sha256:ba54287094e7097fb6685717187dca4bee304130b5fbdde1473e70e2bc6e998a
 
@@ -11,7 +12,8 @@ resources:
     memory: 512Mi
 
 scylla:
-  # the backend cluster's agent with the Manager, 3.12.1 (the chart ships 3.12.0) - by digest as the chart pins its own
+  # the backend cluster's agent with the Manager, 3.12.1 - held back on purpose with it (the chart v1.23.0 ships 3.13.0);
+  # by digest as the chart pins its own
   agentImage:
     tag: 3.12.1@sha256:f47697d38da94a1e367286d232783199abb7477db026febfd125ee3b2aded7b0
   developerMode: true
