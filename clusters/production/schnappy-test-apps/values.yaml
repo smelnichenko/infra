@@ -10,7 +10,7 @@ app:
   image:
     pullPolicy: IfNotPresent
     repository: git.pmon.dev/schnappy/monitor
-    tag: "5eca586"  # monitor
+    tag: "61d7e77"  # monitor
   ingress:
     enabled: false
   resources:
@@ -99,7 +99,7 @@ admin:
   image:
     repository: git.pmon.dev/schnappy/admin
     pullPolicy: IfNotPresent
-    tag: "84c93e8"  # admin
+    tag: "7267de8"  # admin
   replicas: 1
   javaOpts: -Xmx512m -XX:+UseZGC
   resources:
@@ -111,7 +111,7 @@ chatService:
   image:
     repository: git.pmon.dev/schnappy/chat
     pullPolicy: IfNotPresent
-    tag: "e2eb23a"  # chat
+    tag: "00b10d3"  # chat
   replicas: 1
   javaOpts: -Xmx512m -XX:+UseZGC
   resources:
@@ -123,7 +123,7 @@ chessService:
   image:
     repository: git.pmon.dev/schnappy/chess
     pullPolicy: IfNotPresent
-    tag: "5d6630a"  # chess
+    tag: "4e21f7d"  # chess
   replicas: 1
   javaOpts: -Xmx512m -XX:+UseZGC
   resources:
