@@ -19,10 +19,14 @@ spec:
     server: https://kubernetes.default.svc
     namespace: istio-system
   ignoreDifferences:
+    # istiod writes its webhooks' CA bundle and failure policy at runtime (Ignore until it serves, then Fail): those
+    # alone ignored - a chart's change to a webhook's rules, clientConfig, matchPolicy or sideEffects is applied and
+    # shown (the istio-1.32 review, 2026-11-29: /webhooks whole hid every one, RespectIgnoreDifferences kept it unapplied)
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration
-      jsonPointers:
-        - /webhooks
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+        - .webhooks[]?.failurePolicy
   syncPolicy:
     automated:
       selfHeal: true
