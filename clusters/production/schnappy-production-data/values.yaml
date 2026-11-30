@@ -119,7 +119,7 @@ opensearch:
   enabled: true
   # production's own: a store that cannot go back, its digest moved by the chart default unseen in this repo's diff
   # (the wave-patches review, 2026-11-29)
-  image: opensearchproject/opensearch:3.9.0@sha256:3bf4fe26aeb9f7b03c0ebcb1302bb24e855ee6b89fd926d26a71a83ef6f7e076
+  image: opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464
   storage:
     size: 10Gi
     storageClass: local-path
