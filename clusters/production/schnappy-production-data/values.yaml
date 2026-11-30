@@ -44,7 +44,7 @@ postgres:
 valkey:
   enabled: true
   existingSecret: schnappy-production-valkey
-  image: valkey/valkey:9.1.4-alpine
+  image: valkey/valkey:9.2.1-alpine
   resources:
     requests: { cpu: 50m, memory: 64Mi, ephemeral-storage: 64Mi }
     limits: { cpu: 1000m, memory: 512Mi, ephemeral-storage: 256Mi }
@@ -119,7 +119,7 @@ opensearch:
   enabled: true
   # production's own: a store that cannot go back, its digest moved by the chart default unseen in this repo's diff
   # (the wave-patches review, 2026-11-29)
-  image: opensearchproject/opensearch:3.9.0@sha256:3bf4fe26aeb9f7b03c0ebcb1302bb24e855ee6b89fd926d26a71a83ef6f7e076
+  image: opensearchproject/opensearch:3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464
   storage:
     size: 10Gi
     storageClass: local-path
@@ -175,7 +175,7 @@ cnpg:
   instances: 2   # primary + 1 streaming replica — pod-level HA; CNPG manages PDB/failover
   import: false
   recovery: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c437b7c6c00aa7e66f5d6de1dd83602391fdebd4ff776ffb1ab7aaba5e7351ad
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f
   backup: true
   backupEndpoint: http://192.168.11.5:9000
   # PostgreSQL 18 archives under its own name: pg_upgrade starts the new major at timeline 1, and the 17 history
