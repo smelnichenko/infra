@@ -12,7 +12,7 @@ server:
   image:
     registry: docker.io
     repository: woodpeckerci/woodpecker-server
-    tag: v3.20.1
+    tag: v3.21.0
   env:
     # SQLite was a file on one node's volume, locked for writes: two webhooks arriving together lost one of them, and
     # nothing said so. Measured 2026-11-01: two commits pushed a second apart, one pipeline created, the other silently
@@ -88,7 +88,7 @@ agent:
   image:
     registry: docker.io  # the chart's defaults, named for Renovate (as the server's)
     repository: woodpeckerci/woodpecker-agent
-    tag: v3.20.1
+    tag: v3.21.0
   env:
     WOODPECKER_SERVER: "woodpecker-server:9000"
     WOODPECKER_BACKEND: "kubernetes"
