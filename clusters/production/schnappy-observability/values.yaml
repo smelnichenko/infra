@@ -7,7 +7,7 @@ networkPolicies:
 clickhouse:
   enabled: true
   existingSecret: schnappy-clickhouse
-  image: clickhouse/clickhouse-server:26.8.50.9-alpine
+  image: clickhouse/clickhouse-server:26.8.51.4-alpine
   resources:
     requests: { cpu: "50m", memory: "512Mi" }
     limits:   { cpu: "2",    memory: "8Gi" }
@@ -118,7 +118,7 @@ tempo:
 grafana:
   enabled: true
   existingSecret: schnappy-grafana
-  image: grafana/grafana:13.2.7
+  image: grafana/grafana:13.3.2
   # Grafana 13's update of its preinstalled plugins at start fails on the read-only root and leaves the Mimir
   # datasource unregistered - off: the image's own plugin versions (platform's grafana-deployment.yaml says why)
   pluginsPreinstallAutoUpdate: false

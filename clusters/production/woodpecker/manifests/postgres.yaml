@@ -7,7 +7,7 @@ spec:
   # One instance: CI is one agent on one node, and a second copy of a database this size buys nothing it needs. The
   # volume is on local-path, which cannot follow a pod to another node anyway.
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:c437b7c6c00aa7e66f5d6de1dd83602391fdebd4ff776ffb1ab7aaba5e7351ad
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f
   storage:
     size: 5Gi
     storageClass: local-path
