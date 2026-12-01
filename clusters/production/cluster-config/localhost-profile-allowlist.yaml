@@ -1,0 +1,77 @@
+# A pod may name a Localhost AppArmor or seccomp profile only from its namespace's allowlist. Pod Security (baseline
+# and restricted alike) admits any Localhost name: the AppArmor package on the node loads dozens of flags=(unconfined)
+# profiles (runc, crun, buildah, rootlesskit, busybox, ...), naming one turns AppArmor off for the pod, and the image
+# build steps' seccomp profile allows namespaces and mounts. The build steps in woodpecker name ci-buildkit (AppArmor)
+# and ci-buildkit.json (seccomp), both put on the node by ops' tasks/node-config.yml; nothing else names a Localhost
+# profile. Every way a pod can name one is read: the securityContext fields of the pod and its containers, and the
+# older annotations (container.apparmor.security.beta.kubernetes.io/<container>, seccomp.security.alpha.kubernetes.io/pod,
+# container.seccomp.security.alpha.kubernetes.io/<container>) with a "localhost/<name>" value.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: localhost-profile-allowlist
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+  variables:
+    - name: allowedAppArmor
+      expression: "request.namespace == 'woodpecker' ? ['ci-buildkit'] : []"
+    - name: allowedSeccomp
+      expression: "request.namespace == 'woodpecker' ? ['ci-buildkit.json'] : []"
+    - name: containers
+      expression: >-
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) + object.spec.containers +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+    - name: appArmorFields
+      expression: >-
+        ((has(object.spec.securityContext) && has(object.spec.securityContext.appArmorProfile))
+          ? [object.spec.securityContext.appArmorProfile] : []) +
+        variables.containers.filter(c, has(c.securityContext) && has(c.securityContext.appArmorProfile))
+          .map(c, c.securityContext.appArmorProfile)
+    - name: seccompFields
+      expression: >-
+        ((has(object.spec.securityContext) && has(object.spec.securityContext.seccompProfile))
+          ? [object.spec.securityContext.seccompProfile] : []) +
+        variables.containers.filter(c, has(c.securityContext) && has(c.securityContext.seccompProfile))
+          .map(c, c.securityContext.seccompProfile)
+    - name: annotations
+      expression: "has(object.metadata.annotations) ? object.metadata.annotations : {}"
+    - name: appArmorAnnotations
+      expression: >-
+        variables.annotations.filter(k, k.startsWith('container.apparmor.security.beta.kubernetes.io/'))
+          .map(k, variables.annotations[k]).filter(v, v.startsWith('localhost/'))
+    - name: seccompAnnotations
+      expression: >-
+        variables.annotations.filter(k, k == 'seccomp.security.alpha.kubernetes.io/pod'
+            || k.startsWith('container.seccomp.security.alpha.kubernetes.io/'))
+          .map(k, variables.annotations[k]).filter(v, v.startsWith('localhost/'))
+  validations:
+    - expression: >-
+        variables.appArmorFields.all(p, p.type != 'Localhost'
+          || (has(p.localhostProfile) && p.localhostProfile in variables.allowedAppArmor))
+        && variables.appArmorAnnotations.all(v, v.substring(10) in variables.allowedAppArmor)
+      messageExpression: >-
+        'a Localhost AppArmor profile outside this namespace\'s allowlist ('
+        + (size(variables.allowedAppArmor) == 0 ? 'none' : variables.allowedAppArmor.join(', ')) + ')'
+      reason: Forbidden
+    - expression: >-
+        variables.seccompFields.all(p, p.type != 'Localhost'
+          || (has(p.localhostProfile) && p.localhostProfile in variables.allowedSeccomp))
+        && variables.seccompAnnotations.all(v, v.substring(10) in variables.allowedSeccomp)
+      messageExpression: >-
+        'a Localhost seccomp profile outside this namespace\'s allowlist ('
+        + (size(variables.allowedSeccomp) == 0 ? 'none' : variables.allowedSeccomp.join(', ')) + ')'
+      reason: Forbidden
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: localhost-profile-allowlist
+spec:
+  policyName: localhost-profile-allowlist
+  validationActions: [Deny]
