@@ -13,7 +13,7 @@ app:
   image:
     pullPolicy: IfNotPresent
     repository: git.pmon.dev/schnappy/monitor
-    tag: "bd6cfb3"  # monitor
+    tag: "61e8d8e"  # monitor
   ingress:
     enabled: false
   hikari:
@@ -49,7 +49,7 @@ games:
     path: game
     image:
       repository: git.pmon.dev/schnappy/game-scp
-      tag: "216c611"  # game-scp
+      tag: "d1a93a2"  # game-scp
     resources:
       requests: { cpu: 25m, memory: 32Mi }
       limits: { cpu: 100m, memory: 64Mi }
@@ -118,7 +118,7 @@ admin:
   image:
     repository: git.pmon.dev/schnappy/admin
     pullPolicy: IfNotPresent
-    tag: "c086e81"  # admin
+    tag: "86938bd"  # admin
   replicas: 1
   javaOpts: -Xmx1g -XX:+UseZGC
   resources:
