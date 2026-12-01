@@ -8,7 +8,7 @@ app:
   # two: with one replica and maxSurge 0 every deploy took pmon.dev down; now a deploy rolls one at a time. Each scheduled
   # check runs once across both (a claim row per slot, monitor f5c59ab; proven on test 2026-10-18) (operator: "give it 2
   # replicas!")
-  replicas: 2
+  replicas: 0  # write freeze (plan 132): ScyllaDB 2026.2's unit, back to 2 after
   javaOpts: -Xmx2g -XX:+UseZGC -XX:+UseStringDeduplication
   image:
     pullPolicy: IfNotPresent
@@ -43,6 +43,9 @@ site:
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 2000m, memory: 256Mi }
+
+gameDefaults:
+  replicas: 0  # write freeze (plan 132): ScyllaDB 2026.2's unit, back to the chart's 1 after
 
 games:
   - name: game-scp
@@ -119,7 +122,7 @@ admin:
     repository: git.pmon.dev/schnappy/admin
     pullPolicy: IfNotPresent
     tag: "84c93e8"  # admin
-  replicas: 1
+  replicas: 0  # write freeze (plan 132): ScyllaDB 2026.2's unit, back to 1 after
   javaOpts: -Xmx1g -XX:+UseZGC
   resources:
     requests: { cpu: 50m, memory: 512Mi }
@@ -131,7 +134,7 @@ chatService:
     repository: git.pmon.dev/schnappy/chat
     pullPolicy: IfNotPresent
     tag: "e2eb23a"  # chat
-  replicas: 1
+  replicas: 0  # write freeze (plan 132): ScyllaDB 2026.2's unit, back to 1 after
   javaOpts: -Xmx1g -XX:+UseZGC
   resources:
     requests: { cpu: 500m, memory: 1536Mi }
@@ -143,7 +146,7 @@ chessService:
     repository: git.pmon.dev/schnappy/chess
     pullPolicy: IfNotPresent
     tag: "5d6630a"  # chess
-  replicas: 1
+  replicas: 0  # write freeze (plan 132): ScyllaDB 2026.2's unit, back to 1 after
   javaOpts: -Xmx1g -XX:+UseZGC
   resources:
     requests: { cpu: 500m, memory: 1536Mi }
@@ -177,7 +180,7 @@ masiService:
   # two equal pods (plan 099; operator 2026-10-19: "1 pod again?" / one pod "better suits test env"): every pod runs every
   # lane, claims per slot and per package in the database; the chart halves the browser's sessions per pod and adds a
   # disruption budget. Test stays at one.
-  replicas: 2
+  replicas: 0  # write freeze (plan 132): ScyllaDB 2026.2's unit, back to 2 after
   # more heap than test's 512m for production's data; two virtual-thread carriers kept even if the limit drops to one CPU.
   # 1 GiB (2026-11-11): at 768m the contact-pictures lane ran out of heap 11-44 times an hour all day; the face models'
   # native memory lives outside it, so the container limit keeps its room. An OutOfMemoryError exits the JVM: one had left a
@@ -292,7 +295,7 @@ tracing:
   samplingProbability: "0.01"
 
 smokeTest:
-  enabled: true
+  enabled: false  # write freeze (plan 132): ScyllaDB 2026.2's unit, back to true after
   # by digest as well as tag (a Docker Hub tag can move): Renovate moves both
   image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
   baseUrl: https://pmon.dev
