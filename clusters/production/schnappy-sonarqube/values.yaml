@@ -36,7 +36,8 @@ sonarqube:
   # CNPG cluster imported the sonarqube database from the StatefulSet above (every count equal) and backs up to the Pi
   # store under its own name. Stage 2 (03:00): SonarQube on it - a CI analysis green on it (platform pipeline 590). Stage
   # 3: the import off (a re-created cluster would otherwise re-import the StatefulSet's stage-1 data - plan 121: only a
-  # recovery from its own backups re-creates it), the StatefulSet at 0 pods (its volume kept until its removal is decided).
+  # recovery from its own backups re-creates it), the StatefulSet at 0 pods - its volume since gone (checked 2026-12-02);
+  # the object itself stays until its removal is decided.
   postgresReplicas: 0
   cnpg:
     enabled: true
