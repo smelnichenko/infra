@@ -68,6 +68,8 @@ prometheus:
     - https://test.pmon.dev/api/masi/api-docs
     - https://test.pmon.dev/api/swagger-ui/index.html
     - https://test.pmon.dev/api/chess/api-docs
+    # masi's MCP endpoint (schnappy-infra-mesh gatewayLanOnly.paths, 2026-12-02); without the policy masi answers 401
+    - https://pmon.dev/api/masi/mcp
   scrapeNamespaces:
     - schnappy-production
     - schnappy-test
