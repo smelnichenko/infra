@@ -37,9 +37,9 @@ keycloakExternal:
   enabled: true
   address: "192.168.11.5"
 
-# No login of their own, and the router forwards public :443 here: LAN (and the WireGuard
-# subnet, in case a peer is not masqueraded) only. Everyone else gets 403 at the gateway.
-# Keep in step with schnappy-observability prometheus.lanOnlyProbeUrls.
+# No login of their own, and the router forwards public :443 here (keeping the client's address): the LAN
+# only. Everyone else gets 403 at the gateway. Keep in step with schnappy-observability
+# prometheus.lanOnlyProbeUrls.
 gatewayLanOnly:
   hosts:
     - alerts.pmon.dev
@@ -47,9 +47,15 @@ gatewayLanOnly:
     - hubble.pmon.dev
     - reports.pmon.dev
     - runbooks.pmon.dev
+  # masi's MCP endpoint, LAN-only for now (decided 2026-12-02): its tools are not reachable from outside the home
+  # network, a copied token included. Its prefix covers every form masi serves - Istio decodes a letter's %-escape and
+  # resolves ./ and ../ before matching; a doubled slash (/api/masi//mcp) passes the prefix but masi refuses it (its
+  # firewall, and its routes match exactly). The way back: the probe URL first, then this path, then
+  # `kubectl -n schnappy-infra delete authorizationpolicy schnappy-infra-gateway-paths-lan-only` (no prune here).
+  paths:
+    - /api/masi/mcp*
   allowedCidrs:
     - 192.168.11.0/24
-    - 10.13.13.0/24
 
 jwt:
   enabled: true
