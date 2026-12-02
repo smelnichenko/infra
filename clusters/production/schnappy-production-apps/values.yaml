@@ -49,7 +49,7 @@ games:
     path: game
     image:
       repository: git.pmon.dev/schnappy/game-scp
-      tag: "d1a93a2"  # game-scp
+      tag: "eff8727"  # game-scp
     resources:
       requests: { cpu: 25m, memory: 32Mi }
       limits: { cpu: 100m, memory: 64Mi }
