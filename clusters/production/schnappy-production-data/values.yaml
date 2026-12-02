@@ -10,7 +10,6 @@ networkPolicies:
 postgres:
   enabled: false
   existingSecret: schnappy-production-postgres
-  image: postgres:17-alpine
   databases:
     - name: monitor
     - name: admin
