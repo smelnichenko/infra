@@ -30,12 +30,12 @@ sonarqube:
   postgresResources:
     requests: { cpu: 50m, memory: 256Mi }
     limits: { cpu: 1000m, memory: 512Mi }
-  # SonarQube's database on CloudNativePG (ops docs/plans/121; operator, 2026-11-17: "a"). Stage 1 (2026-11-18): its own
-  # CNPG cluster imported the sonarqube database from the StatefulSet above (every count equal) and backs up to the Pi
-  # store under its own name. Stage 2 (03:00): SonarQube on it - a CI analysis green on it (platform pipeline 590). Stage
-  # 3: the import off (a re-created cluster would otherwise re-import the StatefulSet's stage-1 data - plan 121: only a
-  # recovery from its own backups re-creates it), the StatefulSet at 0 pods - its volume since gone (checked 2026-12-02);
-  # the object itself stays until its removal is decided.
+  # SonarQube's database: its own CNPG cluster, backed up to the Pi store under its own name (the operator's decision,
+  # 2026-11-17). Its data came from the plain StatefulSet SonarQube ran on until 2026-11-18 (imported once, every count
+  # equal); that StatefulSet left the chart and the cluster on 2026-12-03 - only a recovery from this cluster's own
+  # backups re-creates the data. postgresStorage/Resources/Replicas, cnpg.enabled/import and database are read only by
+  # the chart before that day: they keep a revert of it harmless (the StatefulSet back at 0 pods, SonarQube on CNPG) and
+  # leave once it has settled.
   postgresReplicas: 0
   cnpg:
     enabled: true
