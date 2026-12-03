@@ -33,6 +33,11 @@ s3gw:
     - hyperfoil-reports
   publicReadBuckets:        # the reports page reads it without credentials
     - hyperfoil-reports
+  # owned by an account of its own (role user): Hyperfoil's upload key (Vault's s3gw-hyperfoil, its ExternalSecret in
+  # production's schnappy chart) reaches this bucket alone, never the root's (the operator, 2026-12-03)
+  bucketOwners:
+    - bucket: hyperfoil-reports
+      vaultPath: s3gw-hyperfoil
   storage:
     size: 30Gi
     storageClass: local-path
