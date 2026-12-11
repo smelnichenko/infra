@@ -47,7 +47,7 @@ kafka:
 scylla:
   enabled: false
   # the schema Job's cqlsh, the cluster's own version
-  image: scylladb/scylla:2026.2.11
+  image: scylladb/scylla:2026.2.12
   # ScyllaDB sizes itself to its memory limit (one shard here, --smp=1): under Seastar's reserve (1.5 GiB) plus 500 MB
   # it takes a flat 500 MB (its log's max_repair_memory, 10 % of a shard: 49.9 MB on 2026-10-14) - at 512Mi that left
   # 36 MiB outside the shard; 1 GiB leaves ~500 MiB. Its request the same - the memory it plans with is then the memory
@@ -62,7 +62,7 @@ scyllaOperator:
   # the ScyllaCluster's version, scylla.image's too: one depName, Renovate moves both in one unit
   # (.woodpecker/scylla-version-check.sh)
   # renovate: datasource=docker depName=scylladb/scylla
-  version: "2026.2.11"
+  version: "2026.2.12"
   agentVersion: "3.12.1"
   developerMode: true
 
@@ -74,7 +74,7 @@ cnpg:
   enabled: true
   import: false
   backup: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:1af62b4632729943943c9cbb1735ad9616b590c34e31c7cbf40a93078f2c2abd
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
 
 aptCache:
   enabled: false
