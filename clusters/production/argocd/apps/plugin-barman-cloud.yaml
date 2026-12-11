@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: plugin-barman-cloud
+  namespace: argocd
+  annotations:
+    # beside the operator (cnpg's wave): before any Cluster that names the plugin
+    argocd.argoproj.io/sync-wave: "-1"
+  # no resources finalizer, as cnpg's: deleting this Application must never cascade to its ObjectStore CRD - deleting
+  # that deletes every ObjectStore, and with them every cluster's backups configuration
+spec:
+  project: default
+  sources:
+    - repoURL: https://cloudnative-pg.github.io/charts
+      chart: plugin-barman-cloud
+      targetRevision: 0.9.0
+      helm:
+        valueFiles:
+          - $values/clusters/production/plugin-barman-cloud/values.yaml
+    - repoURL: https://git.pmon.dev/schnappy/infra.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

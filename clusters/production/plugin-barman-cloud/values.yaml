@@ -1,0 +1,11 @@
+# The Barman Cloud plugin for CNPG (CNPG-I): every cluster's WAL archive and base backups to the Pi store through it,
+# instead of CNPG's in-tree Barman Cloud - deprecated, removed in CNPG 1.32 (the operator's call, 2026-12-12). It runs
+# beside the operator (its namespace is a requirement); its TLS to the operator from cert-manager (the chart's own
+# self-signed Issuer and certificates). The sidecar it adds to each instance pod is sized per cluster (each ObjectStore).
+priorityClassName: infra-critical
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
