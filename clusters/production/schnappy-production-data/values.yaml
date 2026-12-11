@@ -92,7 +92,7 @@ kafka:
 
 scylla:
   enabled: false
-  image: scylladb/scylla:2026.2.11
+  image: scylladb/scylla:2026.2.12
   replicas: 1
   datacenter: datacenter1
   args:
@@ -128,7 +128,7 @@ scyllaOperator:
   # the ScyllaCluster's version, scylla.image's too: one depName, Renovate moves both in one unit
   # (.woodpecker/scylla-version-check.sh)
   # renovate: datasource=docker depName=scylladb/scylla
-  version: "2026.2.11"
+  version: "2026.2.12"
   agentVersion: "3.12.1"
   developerMode: true
   # Seastar's reserve outside the shards (see scylla.resources)
@@ -167,14 +167,14 @@ strimzi:
     storeIps: [192.168.11.4, 192.168.11.5, 192.168.11.6]
     # production's own, as the other images here: the chart default moved it unseen in this repo's diff (the
     # wave-patches review, 2026-11-29)
-    rcloneImage: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
+    rcloneImage: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
 
 cnpg:
   enabled: true
   instances: 2   # primary + 1 streaming replica — pod-level HA; CNPG manages PDB/failover
   import: false
   recovery: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:bd21f0fc02b23e32e05f17102d6facd6c55c5fcde38687b2c1ccbeebd306788f
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:12865265f2a0f5bb63c3acd644bc8dc6c3bdf688e7c8a6cf77978d69bfbfca28
   backup: true
   backupEndpoint: http://192.168.11.5:9000
   # PostgreSQL 18 archives under its own name: pg_upgrade starts the new major at timeline 1, and the 17 history
