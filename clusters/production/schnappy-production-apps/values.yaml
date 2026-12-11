@@ -118,7 +118,7 @@ admin:
   image:
     repository: git.pmon.dev/schnappy/admin
     pullPolicy: IfNotPresent
-    tag: "43ee565"  # admin
+    tag: "d3bc3ae"  # admin
   replicas: 1
   javaOpts: -Xmx1g -XX:+UseZGC
   resources:
@@ -130,7 +130,7 @@ chatService:
   image:
     repository: git.pmon.dev/schnappy/chat
     pullPolicy: IfNotPresent
-    tag: "e169046"  # chat
+    tag: "8bbec25"  # chat
   replicas: 1
   javaOpts: -Xmx1g -XX:+UseZGC
   resources:
@@ -142,7 +142,7 @@ chessService:
   image:
     repository: git.pmon.dev/schnappy/chess
     pullPolicy: IfNotPresent
-    tag: "e014633"  # chess
+    tag: "7e12bbc"  # chess
   replicas: 1
   javaOpts: -Xmx1g -XX:+UseZGC
   resources:
