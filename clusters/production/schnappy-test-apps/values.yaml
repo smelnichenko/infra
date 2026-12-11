@@ -99,7 +99,7 @@ admin:
   image:
     repository: git.pmon.dev/schnappy/admin
     pullPolicy: IfNotPresent
-    tag: "b77ac56"  # admin
+    tag: "56ef5c1"  # admin
   replicas: 1
   javaOpts: -Xmx512m -XX:+UseZGC
   resources:
