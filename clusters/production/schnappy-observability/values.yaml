@@ -57,7 +57,8 @@ fluentbit:
 prometheus:
   enabled: true
   scrapeInterval: 15s
-  # Probed from a pod, so each must get 403 (schnappy-infra-mesh gatewayLanOnly).
+  # Probed from a pod, so each must get the gateway's own 403 - its body "RBAC: access denied" (schnappy-infra-mesh
+  # gatewayLanOnly), never a service's.
   lanOnlyProbeUrls:
     - https://alerts.pmon.dev/-/ready
     - https://prometheus.pmon.dev/-/ready
@@ -70,6 +71,10 @@ prometheus:
     - https://test.pmon.dev/api/chess/api-docs
     # masi's MCP endpoint (schnappy-infra-mesh gatewayLanOnly.paths, 2026-12-02); without the policy masi answers 401
     - https://pmon.dev/api/masi/mcp
+    # the same with a doubled slash: 403 only while the mesh merges slashes (istiod meshConfig pathNormalization
+    # MERGE_SLASHES, 2026-12-03) - without it the gateway passes it and masi's own firewall answers (401). Added once the
+    # setting is live, taken off before it on a way back
+    - https://pmon.dev/api/masi//mcp
   scrapeNamespaces:
     - schnappy-production
     - schnappy-test
