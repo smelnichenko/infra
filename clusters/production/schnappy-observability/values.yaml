@@ -157,7 +157,9 @@ grafana:
       storageClass: local-path
     backup: true
     backupEndpoint: http://192.168.11.5:9000
-    backupServerName: schnappy-grafana-pg18
+    # PostgreSQL 19, archived under its own name (pg_upgrade restarts the timeline; -pg18 stays for the way back)
+    imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
+    backupServerName: schnappy-grafana-pg19
   # stage 2: Grafana on its CNPG cluster (back: sqlite - its old file is still on the volume)
   database: cnpg
   resources:
