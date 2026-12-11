@@ -111,7 +111,7 @@ chatService:
   image:
     repository: git.pmon.dev/schnappy/chat
     pullPolicy: IfNotPresent
-    tag: "e169046"  # chat
+    tag: "8bbec25"  # chat
   replicas: 1
   javaOpts: -Xmx512m -XX:+UseZGC
   resources:
