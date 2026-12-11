@@ -43,20 +43,42 @@ spec:
   # generation (a recovery, a major) takes a new serverName (-pg19 since PostgreSQL 19; -pg18's history stays for the way back). It had no backup at all: a failed PostgreSQL major left
   # CI's history nothing to come back from, and the upgrade cycle blocked every Postgres major on it
   # (scripts/upgrade-stores.json in ops).
-  backup:
-    retentionPolicy: "30d"
-    barmanObjectStore:
-      destinationPath: s3://postgres-backups/
-      endpointURL: http://192.168.11.5:9000
-      serverName: woodpecker-postgres-pg19
-      s3Credentials:
-        accessKeyId:
-          name: woodpecker-postgres-backup-store
-          key: ACCESS_KEY
-        secretAccessKey:
-          name: woodpecker-postgres-backup-store
-          key: SECRET_KEY
-      wal:
-        compression: gzip
-      data:
-        compression: gzip
+  # through the Barman Cloud plugin (CNPG's in-tree Barman Cloud goes in 1.32): the store is the ObjectStore below,
+  # the archive's name the plugin's serverName
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: woodpecker-postgres-objectstore
+        serverName: woodpecker-postgres-pg19
+---
+# woodpecker-postgres's store for the Barman Cloud plugin: what spec.backup.barmanObjectStore held, as the plugin takes it
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: woodpecker-postgres-objectstore
+  namespace: woodpecker
+spec:
+  retentionPolicy: "30d"
+  configuration:
+    destinationPath: s3://postgres-backups/
+    endpointURL: http://192.168.11.5:9000
+    s3Credentials:
+      accessKeyId:
+        name: woodpecker-postgres-backup-store
+        key: ACCESS_KEY
+      secretAccessKey:
+        name: woodpecker-postgres-backup-store
+        key: SECRET_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+  # the sidecar the plugin adds to the instance pod (its archiving and backups)
+  instanceSidecarConfiguration:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 256Mi

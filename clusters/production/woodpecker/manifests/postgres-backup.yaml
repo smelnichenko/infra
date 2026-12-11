@@ -1,4 +1,4 @@
-# woodpecker-postgres's backups (postgres.yaml's spec.backup): the Pi store's credentials from Vault (backup-store - the
+# woodpecker-postgres's backups (postgres.yaml's plugin and ObjectStore): the Pi store's credentials from Vault (backup-store - the
 # ones production's cluster and Scylla's agents read), and a base backup once a day.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -35,3 +35,7 @@ spec:
   backupOwnerReference: cluster
   cluster:
     name: woodpecker-postgres
+  # through the Barman Cloud plugin: without method plugin it would be barmanObjectStore, which the Cluster no longer has
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
