@@ -7,7 +7,7 @@ networkPolicies:
 clickhouse:
   enabled: true
   existingSecret: schnappy-clickhouse
-  image: clickhouse/clickhouse-server:26.8.53.10-alpine
+  image: clickhouse/clickhouse-server:26.8.61.11-alpine
   resources:
     requests: { cpu: "50m", memory: "512Mi" }
     limits:   { cpu: "2",    memory: "8Gi" }
@@ -25,7 +25,7 @@ clickhouse:
     storeIps: [192.168.11.4, 192.168.11.5, 192.168.11.6]
     # production's own, as its other images here: the chart default moved it unseen in this repo's diff (the
     # wave-patches review, 2026-11-29)
-    rcloneImage: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
+    rcloneImage: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
 
 fluentbit:
   enabled: true
@@ -91,7 +91,7 @@ gateway:
 
 mimir:
   enabled: true
-  image: grafana/mimir:3.2.6
+  image: grafana/mimir:3.2.7
   retention: 90d
   minioSecret: schnappy-infra-s3
   accessKeyName: ACCESS_KEY
@@ -105,7 +105,7 @@ mimir:
 
 tempo:
   enabled: true
-  image: grafana/tempo:3.1.1
+  image: grafana/tempo:3.1.2
   retention: 336h
   minioSecret: schnappy-infra-s3
   accessKeyName: ACCESS_KEY
@@ -120,7 +120,7 @@ tempo:
 grafana:
   enabled: true
   existingSecret: schnappy-grafana
-  image: grafana/grafana:13.3.2
+  image: grafana/grafana:13.3.3
   # Grafana 13's update of its preinstalled plugins at start fails on the read-only root and leaves the Mimir
   # datasource unregistered - off: the image's own plugin versions (platform's grafana-deployment.yaml says why)
   pluginsPreinstallAutoUpdate: false
