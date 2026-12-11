@@ -123,7 +123,7 @@ chessService:
   image:
     repository: git.pmon.dev/schnappy/chess
     pullPolicy: IfNotPresent
-    tag: "e014633"  # chess
+    tag: "7e12bbc"  # chess
   replicas: 1
   javaOpts: -Xmx512m -XX:+UseZGC
   resources:
