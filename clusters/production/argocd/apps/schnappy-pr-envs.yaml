@@ -89,9 +89,6 @@ spec:
             minio:
               shared: true
               bucketName: 'pr-{{ .number }}'
-            keycloak:
-              realm: dev
-              clientId: 'preview-pr-{{ .number }}'
       destination:
         server: https://kubernetes.default.svc
         namespace: 'schnappy-pr-{{ .number }}'
