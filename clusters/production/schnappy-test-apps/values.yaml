@@ -10,7 +10,7 @@ app:
   image:
     pullPolicy: IfNotPresent
     repository: git.pmon.dev/schnappy/monitor
-    tag: "2bf14b8"  # monitor
+    tag: "2112eab"  # monitor
   ingress:
     enabled: false
   resources:
