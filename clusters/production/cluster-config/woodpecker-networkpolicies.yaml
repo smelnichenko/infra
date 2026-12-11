@@ -133,7 +133,9 @@ spec:
     - from:
         - podSelector: {}
   egress:
-    # To Pi VIP (Forgejo clone/registry, Nexus, Caddy HTTPS)
+    # To Pi VIP: Caddy's HTTPS (the registry; Nexus - nexus.pmon.dev, nexus-docker.pmon.dev) and Forgejo's own port (the
+    # clone). Nexus's plain ports 8081 and 8082 are closed to builds (ops plan 130, 2026-12-11): an address left on plain
+    # HTTP fails its build instead of passing unnoticed
     - to:
         - ipBlock:
             cidr: 192.168.11.5/32
@@ -142,10 +144,6 @@ spec:
           port: 443
         - protocol: TCP
           port: 3000
-        - protocol: TCP
-          port: 8081
-        - protocol: TCP
-          port: 8082
     # To Kubernetes API (kube-system namespace)
     - to:
         - namespaceSelector:
@@ -202,7 +200,7 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
-    # External HTTPS (Maven Central, npm, Docker Hub for Kaniko)
+    # External HTTPS (Maven Central, npm, Docker Hub for the image builds)
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0

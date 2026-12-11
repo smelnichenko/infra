@@ -39,7 +39,7 @@ site:
   image:
     pullPolicy: IfNotPresent
     repository: git.pmon.dev/schnappy/site
-    tag: "e731ba7"  # site
+    tag: "baa63db"  # site
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 2000m, memory: 256Mi }
@@ -168,7 +168,7 @@ masiService:
   image:
     repository: git.pmon.dev/schnappy/masi
     pullPolicy: IfNotPresent
-    tag: "2872a49"  # masi
+    tag: "fd4710a"  # masi
   http:
     # any public host (plan 104 PR 1, masi #124; operator 2026-10-19 of the exact-name list: "fuck that guard...
     # idiocy"): a new source needs no host entry. Internal addresses stay refused by masi's UrlValidator and by the
@@ -279,7 +279,7 @@ masiService:
     # 2026-11-29)
     image:
       repository: ghcr.io/browserless/chromium
-      tag: "v2.65.0@sha256:784631e25cb9648655e7d559c22be917e7e849db496b0f1761520522be2a9208"
+      tag: "v2.65.2@sha256:d422775be0a246a91d0b1474dbcd80c9f296ce38b6a884033ff34499c51a9d43"
     existingSecret: schnappy-production-masi-browser
     resources:
       requests: { cpu: 25m, memory: 512Mi }

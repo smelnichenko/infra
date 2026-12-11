@@ -41,6 +41,14 @@ spec:
           selfHeal: true
         syncOptions:
           - RespectIgnoreDifferences=true
+        # a sync refused while istiod's webhooks answer nothing (their failurePolicy is Fail: an istiod restart, an Istio
+        # upgrade) tried again, as the data apps' are - without it the failed operation stays until the next change
+        retry:
+          limit: 3
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m
       ignoreDifferences:
         - kind: Service
           name: schnappy-gateway-istio

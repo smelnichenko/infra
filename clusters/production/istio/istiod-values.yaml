@@ -16,6 +16,17 @@ cni:
 meshConfig:
   accessLogFile: /dev/stdout
   enableTracing: true
+  # every gateway and sidecar merges consecutive slashes after Istio's RFC 3986 normalization - in its routing, its
+  # authorization policies, and the path it forwards (the operator, 2026-12-03): /api/masi//mcp is /api/masi/mcp to the
+  # gateway's LAN-only and deny rules and to the app. %2F and %5C stay as sent (not decoded): the services' Spring
+  # firewall refuses them. 30 days of every proxy's access log (2026-11-03..12-03) held no request that needed //, only
+  # scanners and probes. No S3 request meets an HTTP proxy: the in-cluster s3gw's port is tcp-s3 (its proxy passes TCP)
+  # and Mimir and Tempo have none; the Pi store's traffic bypasses the proxies (the CNPG clusters exclude port 9000,
+  # ClickHouse and the Kafka backup the Pis' addresses, the backup prune runs without one). A plain-HTTP fetch out of a
+  # pod (masi's browser, monitor) is merged too. Changing it redraws every proxy's HTTP listeners: long-lived streams
+  # (chat's websockets, masi's browser sessions) are drained and reconnect - not while a masi browser source runs.
+  pathNormalization:
+    normalization: MERGE_SLASHES
   defaultConfig:
     holdApplicationUntilProxyStarts: true
     tracing:

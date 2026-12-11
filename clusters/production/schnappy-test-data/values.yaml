@@ -39,7 +39,9 @@ kafka:
     hours: 24
     bytes: "2147483648"
   storage:
-    size: 2Gi
+    # the broker's volume as it is: data-schnappy-test-kafka-0 was made at 10Gi on 2026-04-09, before this said 2Gi -
+    # local-path resizes nothing (a volume never shrinks), so 2Gi only kept Strimzi's PvcResizingWarning on the Kafka
+    size: 10Gi
     storageClass: local-path
 
 scylla:
