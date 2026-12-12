@@ -7,7 +7,7 @@ spec:
   # One instance: CI is one agent on one node, and a second copy of a database this size buys nothing it needs. The
   # volume is on local-path, which cannot follow a pod to another node anyway.
   instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:12865265f2a0f5bb63c3acd644bc8dc6c3bdf688e7c8a6cf77978d69bfbfca28
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
   storage:
     size: 5Gi
     storageClass: local-path
@@ -40,7 +40,8 @@ spec:
   # Backed up to the Pi store as production's cluster is, under a name of its own there - empty when this landed (listed
   # 2026-11-17). CNPG's empty-archive check does NOT guard it: archiving was on long before (a no-op without a store),
   # so its check flag was gone - a name another cluster writes would be mixed with this one's WAL silently. A new
-  # generation (a recovery, a major) takes a new serverName. It had no backup at all: a failed PostgreSQL major left
+  # generation (a recovery, a major) takes a new serverName: -pg19 since PostgreSQL 19, -pg18's history kept. It had no
+  # backup at all: a failed PostgreSQL major left
   # CI's history nothing to come back from, and the upgrade cycle blocked every Postgres major on it
   # (scripts/upgrade-stores.json in ops).
   # through the Barman Cloud plugin (CNPG's in-tree Barman Cloud goes in 1.32): the store is the ObjectStore below,
@@ -50,7 +51,7 @@ spec:
       isWALArchiver: true
       parameters:
         barmanObjectName: woodpecker-postgres-objectstore
-        serverName: woodpecker-postgres-pg18
+        serverName: woodpecker-postgres-pg19
 ---
 # woodpecker-postgres's store for the Barman Cloud plugin: what spec.backup.barmanObjectStore held, as the plugin takes it
 apiVersion: barmancloud.cnpg.io/v1
