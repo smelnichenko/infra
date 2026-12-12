@@ -27,4 +27,6 @@ spec:
     automated:
       selfHeal: true
     syncOptions:
+      # cnpg makes cnpg-system at the same wave: a cold rebuild must not depend on which goes first
+      - CreateNamespace=true
       - ServerSideApply=true
