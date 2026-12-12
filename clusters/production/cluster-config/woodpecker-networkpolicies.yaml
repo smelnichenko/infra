@@ -271,7 +271,8 @@ spec:
           port: 443
         - protocol: TCP
           port: 6443
-    # The Pi backup store: base backups and WAL (postgres.yaml's spec.backup), as production's cluster's
+    # The Pi backup store: base backups and WAL (postgres.yaml's Barman Cloud plugin - its sidecar in the instance pod), as
+    # production's cluster's
     - to:
         - ipBlock:
             cidr: 192.168.11.4/32
