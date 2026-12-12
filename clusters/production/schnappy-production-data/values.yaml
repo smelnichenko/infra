@@ -174,15 +174,15 @@ cnpg:
   instances: 2   # primary + 1 streaming replica — pod-level HA; CNPG manages PDB/failover
   import: false
   recovery: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie@sha256:12865265f2a0f5bb63c3acd644bc8dc6c3bdf688e7c8a6cf77978d69bfbfca28
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
   backup: true
   backupEndpoint: http://192.168.11.5:9000
-  # PostgreSQL 18 archives under its own name: pg_upgrade starts the new major at timeline 1, and the 17 history
-  # (timeline 3) stays where it is - the undo recovers from it
-  backupServerName: schnappy-production-postgres-pg18
-  # a disaster recovery (recovery: true) reads PostgreSQL 18's archive - without this it reads the cluster's own name,
+  # each major archives under its own name: pg_upgrade starts the new one at timeline 1, and the old history stays where
+  # it is - the way back recovers from it (-pg18: PostgreSQL 18's, to 2026-12-12)
+  backupServerName: schnappy-production-postgres-pg19
+  # a disaster recovery (recovery: true) reads PostgreSQL 19's archive - without this it reads the cluster's own name,
   # 17's. The recovered cluster then needs a new backupServerName: CNPG archives only into an empty one
-  recoveryServerName: schnappy-production-postgres-pg18
+  recoveryServerName: schnappy-production-postgres-pg19
   backupSecret: schnappy-production-backup-store
   backupAccessKeyName: ACCESS_KEY
   backupSecretKeyName: SECRET_KEY

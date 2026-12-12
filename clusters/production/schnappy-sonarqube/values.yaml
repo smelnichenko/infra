@@ -45,7 +45,10 @@ sonarqube:
       storageClass: local-path
     backup: true
     backupEndpoint: http://192.168.11.5:9000
-    backupServerName: schnappy-sonarqube-pg18
+    # PostgreSQL 19 with the other clusters (the operator's call, 2026-12-12 - SonarQube's requirements list 15 to 18),
+    # archived under its own name (pg_upgrade restarts the timeline; -pg18 stays)
+    imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
+    backupServerName: schnappy-sonarqube-pg19
   database: cnpg
   setup:
     enabled: true
