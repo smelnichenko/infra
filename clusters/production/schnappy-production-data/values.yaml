@@ -178,7 +178,7 @@ cnpg:
   backup: true
   backupEndpoint: http://192.168.11.5:9000
   # each major archives under its own name: pg_upgrade starts the new one at timeline 1, and the old history stays where
-  # it is - the way back recovers from it (-pg18: PostgreSQL 18's, to 2026-12-12; ops docs/plans/137-postgres-19.md)
+  # it is - the way back recovers from it (-pg18: PostgreSQL 18's, to 2026-12-12)
   backupServerName: schnappy-production-postgres-pg19
   # a disaster recovery (recovery: true) reads PostgreSQL 19's archive - without this it reads the cluster's own name,
   # 17's. The recovered cluster then needs a new backupServerName: CNPG archives only into an empty one
