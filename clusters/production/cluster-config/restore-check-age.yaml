@@ -7,6 +7,9 @@
 # KubeJobFailed fires. The next check after both are fresh passes and clears it. The Job's log shows each Pi's
 # last-report (which part failed) and, when it fails, the store's own error.
 #
+# karabas's second copy of the store (ops setup-karabas-backup-copy.yml, nightly at 06:30 UTC, up to three tries 20 min
+# apart) writes `restore-checks/karabas-copy/last-success` the same way: older than 36 h - a missed night - fails here too.
+#
 # Lands after ops' deploy:pi-backups and deploy:pi-restore-check, once both Pis have a last-success: before, it
 # fails every run.
 #
@@ -46,33 +49,35 @@ spec:
               command: ["/bin/sh", "-ec"]
               args:
                 - |
-                  max_age_h=60
                   stale=""
-                  for pi in pi1 pi2; do
+                  # each marker and its limit: the Pis' restore checks (a turn every 48 h and the window it may take)
+                  # and karabas's copy of the store (nightly, and its retries)
+                  for check in pi1:60 pi2:60 karabas-copy:36; do
+                    name=${check%%:*}; max_age_h=${check##*:}
                     # the report first, whatever the age: which part failed
-                    echo "== $pi's last report:"
+                    echo "== $name's last report:"
                     # whole: a failed part's lines come after the parts before it (a report runs to some 70 lines)
-                    rclone cat "pi:restore-checks/$pi/last-report" 2> /tmp/report.err | head -100
+                    rclone cat "pi:restore-checks/$name/last-report" 2> /tmp/report.err | head -100
                     # the store's own words when it fails - a missing object, refused credentials, the VIP down
-                    ts=$(rclone cat "pi:restore-checks/$pi/last-success" 2> /tmp/success.err) || ts=""
+                    ts=$(rclone cat "pi:restore-checks/$name/last-success" 2> /tmp/success.err) || ts=""
                     case "$ts" in
                       [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z) ;;
-                      *) echo "restore-check-age: $pi's last-success missing or unreadable: '$ts'"
+                      *) echo "restore-check-age: $name's last-success missing or unreadable: '$ts'"
                          tail -3 /tmp/report.err /tmp/success.err 2> /dev/null
-                         stale="$stale $pi"; continue ;;
+                         stale="$stale $name"; continue ;;
                     esac
                     then=$(date -u -d "$(echo "$ts" | sed -E 's/^(....)(..)(..)T(..)(..)(..)Z$/\1-\2-\3 \4:\5:\6/')" +%s)
                     age=$(( $(date -u +%s) - then ))
-                    echo "restore-check-age: $pi restored last $ts, $(( age / 3600 )) h ago (limit ${max_age_h} h)"
+                    echo "restore-check-age: $name done last $ts, $(( age / 3600 )) h ago (limit ${max_age_h} h)"
                     if [ "$age" -gt $(( max_age_h * 3600 )) ]; then
-                      echo "restore-check-age: $pi STALE"; stale="$stale $pi"
+                      echo "restore-check-age: $name STALE"; stale="$stale $name"
                     elif [ "$age" -lt -3600 ]; then
-                      # a time ahead of this clock (by more than an hour) proves nothing about the last restore
-                      echo "restore-check-age: $pi's last-success is in the future"; stale="$stale $pi"
+                      # a time ahead of this clock (by more than an hour) proves nothing about the last run
+                      echo "restore-check-age: $name's last-success is in the future"; stale="$stale $name"
                     fi
                   done
                   [ -z "$stale" ] || { echo "restore-check-age: FAILED:$stale"; exit 1; }
-                  echo "restore-check-age: both Pis restored within ${max_age_h} h"
+                  echo "restore-check-age: every check within its limit (the Pis 60 h, karabas's copy 36 h)"
               env:
                 # the remote "pi" is configured by environment alone: no config file on the read-only root
                 - { name: RCLONE_CONFIG, value: "" }
