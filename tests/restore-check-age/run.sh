@@ -1,10 +1,10 @@
 #!/bin/sh
 # clusters/production/cluster-config/restore-check-age.yaml's script, run as the CronJob runs it - the script from the
-# manifest, its image's busybox sh and date - with rclone stubbed: what `rclone cat pi:restore-checks/<pi>/last-success`
-# returns for each Pi decides.
-#   passes  both fresh; one 59 h old (a turn retried late); one 30 min ahead of the clock
-#   fails   either 61 h old (STALE, the other fine), either 2 h ahead, garbage, missing, the store unreachable (its own
-#           error shown)
+# manifest, its image's busybox sh and date - with rclone stubbed: what `rclone cat pi:restore-checks/<name>/last-success`
+# returns for each Pi and for karabas's copy decides.
+#   passes  all fresh; a Pi 59 h old (a turn retried late); one 30 min ahead of the clock; karabas's copy 35 h old
+#   fails   either Pi 61 h old (STALE, the other fine), either 2 h ahead, garbage, missing, the store unreachable (its own
+#           error shown); karabas's copy 37 h old (a missed night) or missing
 # Each Pi's last-report is shown whatever the verdict.
 #
 # In the CronJob's own image (.woodpecker/ci.yaml runs it there; this checks the two images are the same), no network:
@@ -44,6 +44,7 @@ cat > "$W/bin/rclone" <<'STUB'
 case "$2" in
   pi:restore-checks/pi1/last-success) [ -n "$PI1" ] && echo "$PI1" ;;
   pi:restore-checks/pi2/last-success) [ -n "$PI2" ] && echo "$PI2" ;;
+  pi:restore-checks/karabas-copy/last-success) [ -n "$KC" ] && echo "$KC" ;;
   pi:restore-checks/*/last-report) echo "REPORT $2"; i=2; while [ $i -le 150 ]; do
       if [ $i = 90 ]; then echo "TIER0 FAILED: line 90 of $2"; else echo "line $i"; fi; i=$((i + 1)); done ;;
   *) exit 3 ;;
@@ -52,14 +53,16 @@ esac
 exit "${RC:-0}"
 STUB
 chmod 0755 "$W/bin/rclone"
-case_() { # name, want (0 pass / 1 fail), pi1's last-success, pi2's, [rclone's exit], [output must contain]
-  out=$(PI1="$3" PI2="$4" RC="${5:-0}" PATH="$W/bin:$PATH" sh -e "$W/check.sh" 2>&1); rc=$?
+case_() { # name, want (0 pass / 1 fail), pi1's last-success, pi2's, [rclone's exit], [output must contain],
+          # [karabas's copy's last-success: unset - an hour old, "none" - missing]
+  kc="${7-$(at -3600)}"; [ "$kc" = none ] && kc=""
+  out=$(PI1="$3" PI2="$4" KC="$kc" RC="${5:-0}" PATH="$W/bin:$PATH" sh -e "$W/check.sh" 2>&1); rc=$?
   if [ "$rc" = "$2" ] && { [ -z "${6:-}" ] || printf '%s\n' "$out" | grep -qF -- "$6"; }; then echo "PASS $1"
   else echo "FAIL $1 (rc $rc, want $2)"; printf '%s\n' "$out" | sed 's/^/    /'; fails=$((fails + 1)); fi
 }
 at() { date -u -d "@$(( $(date -u +%s) + $1 ))" +%Y%m%dT%H%M%SZ; }
 F=$(at -72000)
-case_ "both fresh" 0 "$(at -7200)" "$F" 0 "both Pis restored within 60 h"
+case_ "all fresh" 0 "$(at -7200)" "$F" 0 "every check within its limit"
 case_ "  each Pi's last report shown" 0 "$(at -7200)" "$F" 0 "REPORT pi:restore-checks/pi2/last-report"
 case_ "  as far as a long report's failed part (its 90th line)" 1 "$(at -219600)" "$F" 0 "TIER0 FAILED: line 90 of pi:restore-checks/pi1/last-report"
 case_ "pi1 59 h old (its turn retried late)" 0 "$(at -212400)" "$F"
@@ -73,12 +76,18 @@ case_ "the store unreachable" 1 "" "" 1 "FAILED: pi1 pi2"
 case_ "  the store's own error shown" 1 "" "" 1 "SignatureDoesNotMatch"
 # "could not ask" is not "fresh": rclone failing after it printed a value
 case_ "rclone fails after printing fresh values" 1 "$F" "$F" 1 "FAILED: pi1 pi2"
+# karabas's copy of the store: nightly, 36 h its limit
+case_ "karabas's copy 35 h old (a night's retries late)" 0 "$F" "$F" 0 "" "$(at -126000)"
+case_ "karabas's copy 37 h old (a missed night)" 1 "$F" "$F" 0 "FAILED: karabas-copy" "$(at -133200)"
+case_ "karabas's copy missing" 1 "$F" "$F" 0 "karabas-copy's last-success missing or unreadable" none
+case_ "  the Pis named apart from it" 1 "$(at -219600)" "$F" 0 "FAILED: pi1 karabas-copy" none
 # the real rclone of the image, no stub on PATH: a local remote named pi (RCLONE_CONFIG_PI_TYPE=local - the CronJob's is
 # the Pi store) seeded with each Pi's files - the script works with the binary it ships with, not only with the stub's
 # answers (the wave-patches review, 2026-11-28: the stub would pass with rclone gone from the image, and the copy skips
 # this CronJob)
 real_() { # name, want, pi1's last-success ("" - none), pi2's, [output must contain]
-  rm -rf "$W/real"; mkdir -p "$W/real/restore-checks/pi1" "$W/real/restore-checks/pi2"
+  rm -rf "$W/real"; mkdir -p "$W/real/restore-checks/pi1" "$W/real/restore-checks/pi2" "$W/real/restore-checks/karabas-copy"
+  at -3600 > "$W/real/restore-checks/karabas-copy/last-success"
   for p in 1 2; do
     v=$(eval echo "\${$((p + 2))}")
     [ -z "$v" ] || echo "$v" > "$W/real/restore-checks/pi$p/last-success"
