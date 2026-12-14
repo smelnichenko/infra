@@ -205,8 +205,11 @@ masiService:
     tuningModel: "claude-sonnet-5"
     extractModel: "claude-haiku-4-5-20251001"
     matchModel: "claude-haiku-4-5-20251001"
-    dailyBudgetUsd: "2.30"
-    monthlyBudgetUsd: "25"
+    # December 2026 only (operator 2026-12-14: use the budget saved while the lanes were off 11-21..12-14): the month
+    # gets November's unspent 6.39 USD (18.61 of 25 spent) on top of its 25, and the day 4.00 so the lanes' shares
+    # (SCORE 0.20, MATCH 0.25) can spend it on the backlog before the month ends. Back to 2.30 / 25 on 2027-01-01.
+    dailyBudgetUsd: "4.00"
+    monthlyBudgetUsd: "31.40"
   tuning:
     auto: false
   analysis:
