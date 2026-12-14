@@ -199,7 +199,7 @@ masiService:
     # a pod far above its request is the first evicted when the node runs short (ten: 62 GiB, 42 in use)
     limits: { cpu: 2000m, memory: 6656Mi }
   ai:
-    enabled: true
+    # no enabled value since 2026-12-14: AI on/off is masi's web UI setting (app_flag ai.enabled, 'true' in production)
     existingSecret: "schnappy-production-masi-ai"
     workspaceId: ""
     tuningModel: "claude-sonnet-5"
