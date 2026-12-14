@@ -210,11 +210,12 @@ masiService:
   tuning:
     auto: false
   analysis:
-    # off from 2026-11-21 (operator: the prepaid credit ran out - "both, switches in ui"): the analysis and matching lanes
-    # spend the most; the web UI's switches (masi /lanes, on the Sources page) override these once they ship
-    auto: false
+    # on again from 2026-12-14 (operator: turn the lanes on; the account answers - calls OK at 18:56). Off 2026-11-21..12-14
+    # when the prepaid credit ran out. The deployment carries the lanes' state; the web UI's switches (masi /lanes) hold
+    # no row while these say it.
+    auto: true
     perTick: 10
-    matchAuto: false
+    matchAuto: true
     matchPerTick: 10
   census:
     # on from 2026-11-09 (plan 109 PR 2b, approved "ok to all ... go"): the monthly board census - paced per vendor,
