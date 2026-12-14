@@ -156,7 +156,7 @@ masiService:
     # on since 2026-09-21: Vault schnappy-test/ai-masi is seeded (for now with the SHARED Anthropic key, see ops/.env).
     # tuning.auto stays off: a Prepare in the UI is what costs a tune. analysis.auto (below) reads open postings with the
     # cheap model so the Match column fills - about 0.003 USD a job, under the daily budget and the SCORE share.
-    enabled: false
+    # no enabled value since 2026-12-14: AI on/off is masi's web UI setting, off by default and off here (no row)
     existingSecret: "schnappy-test-masi-ai"
     # operator 2026-09-22: "make daily limit 2 euro" - 2 EUR at ~1.15 USD/EUR; the analysis lane's SCORE share (20 %)
     # of it reads ~250 postings a day. The month stays capped at 10 USD.
