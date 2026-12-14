@@ -36,6 +36,12 @@ data:
     - LOGS: container logs ship via Fluent-bit into ClickHouse (table logs.podlogs). They are
       queried THROUGH Grafana's ClickHouse datasource — NOT Loki. Any *loki* tool is a dead
       end here; do not use it. For pod logs of a specific pod, k8s_get_pod_logs is also fine.
+      EXCEPTION: ClickHouse's own pod (schnappy-clickhouse-0) and Fluent-bit's pods
+      (schnappy-fluentbit-*) in schnappy-infra are NOT in logs.podlogs - neither their main
+      containers nor their istio-proxy sidecars (left out at the source since 2026-12-03, so
+      that a refusing ClickHouse cannot flood the log buffer with its own errors). No rows for
+      them there means nothing: read them with k8s_get_pod_logs, and ClickHouse's own log in
+      its table system.text_log. ClickHouse's backup, prune and init Job pods ARE in podlogs.
     - TRACES: Tempo (OTLP + Zipkin), with exemplars linking metrics->traces.
 
     GITOPS / DEPLOY MODEL (how change actually happens — frame every recommendation this way):
