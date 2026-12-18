@@ -8,12 +8,9 @@ Argo CD Application manifests and production values files. This repo is the sing
 clusters/production/
 ├── argocd/apps/              # Argo CD Application manifests (app-of-apps)
 │   ├── root.yaml             # Root Application (manages all others)
-│   ├── schnappy-production-apps.yaml  # Core app chart (prod env)
-│   ├── schnappy-production-data.yaml  # Data stores (prod)
-│   ├── schnappy-production-mesh.yaml  # Istio mesh (prod)
-│   ├── schnappy-test-apps.yaml        # Core app chart (test env)
-│   ├── schnappy-test-data.yaml        # Data stores (test)
-│   ├── schnappy-test-mesh.yaml        # Istio mesh (test)
+│   ├── schnappy-apps-envs.yaml          # ApplicationSet: core app chart, one per schnappy-*-apps folder
+│   ├── schnappy-data-envs.yaml          # ApplicationSet: data stores
+│   ├── schnappy-mesh-envs.yaml          # ApplicationSet: Istio mesh
 │   └── ...                   # cert-manager, vault, velero, istio-*, strimzi, etc.
 ├── cluster-config/           # Raw manifests (ClusterIssuers, default-deny NPs, PriorityClasses, ESOs)
 ├── schnappy-production-apps/values.yaml
@@ -27,7 +24,7 @@ clusters/production/
 
 ## Deploy Flow
 
-Push code → Woodpecker builds image → Woodpecker commits new tag to `schnappy/values.yaml` → Argo CD detects change → syncs Application → rolling update.
+Push code → Woodpecker builds image → Woodpecker commits new tag to `schnappy-<env>-apps/values.yaml` → Argo CD detects change → syncs Application → rolling update.
 
 ## Application Sources
 
