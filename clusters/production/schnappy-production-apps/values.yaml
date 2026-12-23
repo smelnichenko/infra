@@ -264,10 +264,11 @@ masiService:
     githubToken: ""
     # the operator's LinkedIn session cookie (li_at): with it the wildcard reads the company pages themselves
   alerts:
-    # on: one daily digest at 06:00 — matches above the score (a source's trouble is the Sources page's, never an alert)
+    # on: one mail a day at 06:00 - the AI matches at the score or above (a source's trouble is the Sources page's, never an
+    # alert). A match has 1 to 100: 0.8, as it stood, let every one through
     enabled: true
     to: sergei.melnichenko@gmail.com
-    matchScore: 0.8
+    matchScore: 80
   apply:
     # Send on the operator's click (plan 103; operator 2026-10-19: "Send on my click", "deploy masi to prod as soon as
     # it is ready"): a REVIEWED package mailed to the contact its own posting names, one press = one mail, never on a
