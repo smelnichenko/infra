@@ -39,7 +39,7 @@ site:
   image:
     pullPolicy: IfNotPresent
     repository: git.pmon.dev/schnappy/site
-    tag: "bf60a2f"  # site
+    tag: "520903a"  # site
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 2000m, memory: 256Mi }
@@ -168,7 +168,7 @@ masiService:
   image:
     repository: git.pmon.dev/schnappy/masi
     pullPolicy: IfNotPresent
-    tag: "1fdc251"  # masi
+    tag: "555cf70"  # masi
   http:
     # any public host (plan 104 PR 1, masi #124; operator 2026-10-19 of the exact-name list: "fuck that guard...
     # idiocy"): a new source needs no host entry. Internal addresses stay refused by masi's UrlValidator and by the
@@ -285,6 +285,12 @@ masiService:
     from: "Sergei Melnichenko <apply@pmon.dev>"
     replyTo: sergei.melnichenko@gmail.com
     bcc: sergei.melnichenko@gmail.com
+  search:
+    # the search by address and by distance (ops plan 115): schnappy-production-data's OpenSearch. On, masi gets its
+    # address (MASI_SEARCH_URL), the egress rule to it and the search's two alerts (MasiSearchBehind, MasiSearchNotReady);
+    # masi's pods restart once and build the four indexes from Postgres. After the masi image that has the search is
+    # promoted: an older image does not read the address
+    enabled: true
   browser:
     enabled: true
     # production's own: seven minors moved by the chart default unseen in this repo's diff (the wave-patches review,
