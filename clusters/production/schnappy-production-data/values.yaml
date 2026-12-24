@@ -19,8 +19,10 @@ postgres:
     - name: masi
       owner: masi
       extensions: [vector]
-  sharedBuffers: 512MB
-  effectiveCacheSize: 2GB
+  # 4 GiB since 2026-12-24 (the owner's decision): masi's house addresses are 23 GB (120.8 million rows) and 2 GiB held
+  # too little of them - one statement that read Poland's 8.6 million rows by their ids took 664 s and read 44 GB
+  sharedBuffers: 1GB
+  effectiveCacheSize: 3GB
   workMem: 32MB
   maintenanceWorkMem: 128MB
   maxParallelWorkersPerGather: 4
@@ -38,7 +40,7 @@ postgres:
     storageClass: local-path
   resources:
     requests: { cpu: 750m, memory: 1Gi, ephemeral-storage: 256Mi }
-    limits: { cpu: 4000m, memory: 2Gi, ephemeral-storage: 1Gi }
+    limits: { cpu: 4000m, memory: 4Gi, ephemeral-storage: 1Gi }
 
 valkey:
   enabled: true
