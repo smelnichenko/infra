@@ -1,9 +1,10 @@
-# Scylla Manager 3.12.1, the 3.12 line's newest (the chart v1.22.0 ships 3.12.0); by digest as the chart pins its own.
-# Kept under scylla-operator 1.23 too (its chart ships 3.13.0): 1.23's support matrix holds Manager 3.10 - 3.12 (the
-# releases page) or 3.10 - 3.13 (its release pull request, scylladb/scylla-operator#3777), and the copy's proofs of the
-# move (2026-11-29) ran operator 1.23 with agent 3.12.1 - every ScyllaDB pod ready, Manager's backups DONE
+# Scylla Manager 3.13.1, the 3.13 line's newest (the chart v1.23.0 ships 3.13.0); by digest as the chart pins its own.
+# scylla-operator 1.23's support matrix holds Manager 3.10 - 3.13 (its releases page as read 2026-12-25; 3.10 - 3.12 when
+# 1.23.0 came out, which kept 3.12.1 here until then). 3.13 is the first Manager that knows ScyllaDB 2026.3 (3.12 stops
+# at 2026.2), so it moves before that release line - and before scylla-operator 1.24, whose matrix holds Manager
+# 3.13 - 3.14 alone. Manager and every agent one version (.woodpecker/scylla-version-check.sh)
 image:
-  tag: 3.12.1@sha256:ba54287094e7097fb6685717187dca4bee304130b5fbdde1473e70e2bc6e998a
+  tag: 3.13.1@sha256:aef177d4daeb9e6cb3b4314fa1a7366d1b7c0e6607de43641258739e13e08d6f
 
 resources:
   requests:
@@ -20,9 +21,9 @@ scylla:
   # default. By tag alone: v1.22.1 renders the same ScyllaCluster with it as without
   scyllaImage:
     tag: 2026.2.5
-  # the backend cluster's agent with the Manager, 3.12.1 (the chart ships 3.12.0) - by digest as the chart pins its own
+  # the backend cluster's agent with the Manager, 3.13.1 (the chart ships 3.13.0) - by digest as the chart pins its own
   agentImage:
-    tag: 3.12.1@sha256:f47697d38da94a1e367286d232783199abb7477db026febfd125ee3b2aded7b0
+    tag: 3.13.1@sha256:57b68ce914da2bf58b50e586c057185cb54ad02c694e40a14fb0ecc6d7f299d4
   developerMode: true
   datacenter: manager-dc
   racks:
