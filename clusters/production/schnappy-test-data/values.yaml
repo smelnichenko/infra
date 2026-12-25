@@ -63,7 +63,7 @@ scyllaOperator:
   # (.woodpecker/scylla-version-check.sh)
   # renovate: datasource=docker depName=scylladb/scylla
   version: "2026.3.8"
-  agentVersion: "3.13.1"
+  agentVersion: "3.14.1"
   developerMode: true
 
 strimzi:
