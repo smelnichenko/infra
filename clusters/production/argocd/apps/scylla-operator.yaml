@@ -13,7 +13,7 @@ spec:
   sources:
     - repoURL: https://scylla-operator-charts.storage.googleapis.com/stable
       chart: scylla-operator
-      targetRevision: v1.23.0
+      targetRevision: v1.24.0
       helm:
         valueFiles:
           - $values/clusters/production/scylla-operator/values.yaml
