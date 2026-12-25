@@ -15,12 +15,13 @@ resources:
     memory: 512Mi
 
 scylla:
-  # the backend cluster's ScyllaDB, as it runs (2026.2.5): the chart's default, unpinned, moved it with the chart -
-  # v1.23.0's to 2026.3.4, a release line, one way, inside a unit not labelled so (the data-operators review,
-  # 2026-11-29). Moved on purpose only, its own change with Manager's data backed up first - never by a chart's
-  # default. By tag alone: v1.22.1 renders the same ScyllaCluster with it as without
+  # the backend cluster's ScyllaDB, pinned by tag alone: the chart's default, unpinned, moved it with the chart (v1.23.0's
+  # to 2026.3.4, a release line, one way, inside a unit not labelled so - the data-operators review, 2026-11-29). Moved
+  # on purpose only, its own change with Manager's data backed up first - never by a chart's default.
+  # 2026.3.8 since 2026-12-25 (from 2026.2.5), the version the app clusters run: scylla-operator 1.24's support matrix
+  # holds 2026.3 - 2026.4 and no 2026.2, and Manager 3.13 holds 2026.3 - so it moves before the operator does
   scyllaImage:
-    tag: 2026.2.5
+    tag: 2026.3.8
   # the backend cluster's agent with the Manager, 3.13.1 (the chart ships 3.13.0) - by digest as the chart pins its own
   agentImage:
     tag: 3.13.1@sha256:57b68ce914da2bf58b50e586c057185cb54ad02c694e40a14fb0ecc6d7f299d4
