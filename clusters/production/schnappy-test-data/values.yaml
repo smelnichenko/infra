@@ -24,7 +24,7 @@ postgres:
 valkey:
   enabled: true
   existingSecret: schnappy-test-valkey
-  image: valkey/valkey:9.2.1-alpine
+  image: valkey/valkey:9.2.2-alpine
   resources:
     requests: { cpu: 10m, memory: 32Mi }
     limits: { cpu: 100m, memory: 128Mi }
@@ -74,7 +74,7 @@ cnpg:
   enabled: true
   import: false
   backup: false
-  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:d8fa1853a8fa8f124d1396b410ab1f94ba5d143dc631ce8b017e32122225e4b3
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:9bcb0686d78d4e9cd31e704c30356364d705233284e88c30f219460edf2257bf
 
 aptCache:
   enabled: false
