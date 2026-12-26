@@ -94,7 +94,7 @@ kafka:
 
 scylla:
   enabled: false
-  image: scylladb/scylla:2026.3.8
+  image: scylladb/scylla:2026.4.2
   replicas: 1
   datacenter: datacenter1
   args:
@@ -130,7 +130,7 @@ scyllaOperator:
   # the ScyllaCluster's version, scylla.image's too: one depName, Renovate moves both in one unit
   # (.woodpecker/scylla-version-check.sh)
   # renovate: datasource=docker depName=scylladb/scylla
-  version: "2026.3.8"
+  version: "2026.4.2"
   agentVersion: "3.14.1"
   developerMode: true
   # Seastar's reserve outside the shards (see scylla.resources)
