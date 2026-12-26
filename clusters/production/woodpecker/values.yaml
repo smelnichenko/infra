@@ -68,11 +68,24 @@ server:
   # The chart has no startup probe - it renders only liveness and readiness - so the wait for the first start comes out
   # of liveness' budget instead. At the default 3 x 10s the container was killed thirty seconds in, six times, before
   # the copy from a 662 MB SQLite could finish (exit 137, empty log). 60 x 10s is ten minutes.
-  probes:
-    liveness:
-      failureThreshold: 60
-    readiness:
-      failureThreshold: 60
+  # Chart 4.0.0 takes whole probes (its 'probes' key is gone, both off by default): the two 3.7.8 rendered from that
+  # key, stated here as they ran.
+  livenessProbe:
+    httpGet:
+      path: /healthz
+      port: 8000
+    timeoutSeconds: 10
+    periodSeconds: 10
+    successThreshold: 1
+    failureThreshold: 60
+  readinessProbe:
+    httpGet:
+      path: /healthz
+      port: 8000
+    timeoutSeconds: 10
+    periodSeconds: 10
+    successThreshold: 1
+    failureThreshold: 60
   persistentVolume:
     enabled: true
     size: 1Gi
