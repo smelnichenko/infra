@@ -110,7 +110,7 @@ spec:
             seccompProfile: { type: RuntimeDefault }
           containers:
             - name: sweeper
-              image: alpine/k8s:1.37.4
+              image: alpine/k8s:1.38.0
               env:
                 - name: FORGEJO_API
                   value: https://git.pmon.dev/api/v1
