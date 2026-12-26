@@ -345,8 +345,3 @@ keycloak:
 # Requires schnappy-realtime chart deployed in the same namespace.
 realtime:
   enabled: true
-
-# The write freeze for ScyllaDB 2026.4's unit (ops store-unit.yml, plan 132): monitor, admin, chat, chess and masi at 0
-# replicas, the k6 smoke and the hyperfoil load off, while the volumes' snapshot stands - so a merge back loses nothing
-# Lifted by the pull request that takes these lines out again, once the unit is checked.
-writeFreeze: true
