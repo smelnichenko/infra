@@ -1,0 +1,12 @@
+# Paca's namespace (ops plan 138: the board of the software factory, on trial), declared so that its labels are there
+# from the first sync.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: paca
+  labels:
+    # NOT in the Istio mesh (no istio.io/rev): Paca's own gateway (Caddy) is its edge, as in its chart.
+    #
+    # schnappy-infra's default-deny egress NetworkPolicy only permits egress to namespaces labelled environment in
+    # [production, test]: the gateway reaching Paca's gateway needs it.
+    environment: production

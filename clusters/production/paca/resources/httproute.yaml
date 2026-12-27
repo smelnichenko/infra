@@ -1,0 +1,29 @@
+# Paca's page at paca.pmon.dev, to the chart's gateway (Caddy, plain HTTP inside the cluster): it serves the web app,
+# the API, the live updates and the bridge's WebSocket from one origin. Paca's own login is the gate (its password
+# sign-in, and Keycloak through its SSO); the gateway enforces no token on this host (schnappy-infra-mesh's passthrough
+# list).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paca
+  namespace: paca
+spec:
+  hostnames:
+    - paca.pmon.dev
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: schnappy-infra-gateway
+      namespace: schnappy-infra
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: paca-gateway
+          port: 80
+          weight: 1
