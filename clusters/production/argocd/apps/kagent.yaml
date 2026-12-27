@@ -1,7 +1,8 @@
 # kagent 1.1 on Agent Substrate - the runtime of the software factory (ops plan 138; the operator, 2026-12-27).
 #
-# Six Argo Applications, each an upstream OCI Helm chart, all at one version: kagent and Agent Substrate are released
-# and upgraded together, never one without the other (kagent's reference/versions page).
+# Upstream OCI Helm charts. kagent's release pins one Substrate release (kagent's reference/versions page): kagent
+# 1.1.1 (2026-12-23, backport fixes) runs on Substrate 1.1.0, the newest Substrate. Substrate is never upgraded apart
+# from kagent.
 #
 #   kagent-crds, substrate-crds    the CRDs (api.kagent.dev, ate.dev)
 #   kagent-database                the kagent namespace and the PostgreSQL cluster kagent and Substrate share: before
@@ -38,7 +39,7 @@ spec:
   source:
     repoURL: ghcr.io/kagent-dev/kagent/helm
     chart: kagent-crds
-    targetRevision: 1.1.0
+    targetRevision: 1.1.1
   destination:
     server: https://kubernetes.default.svc
     namespace: kagent
@@ -257,7 +258,7 @@ spec:
     # The upstream chart, pinned, fed by the in-repo values file via $values.
     - repoURL: ghcr.io/kagent-dev/kagent/helm
       chart: kagent
-      targetRevision: 1.1.0
+      targetRevision: 1.1.1
       helm:
         valueFiles:
           - $values/clusters/production/kagent/values.yaml
