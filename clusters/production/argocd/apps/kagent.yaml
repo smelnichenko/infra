@@ -4,12 +4,14 @@
 # and upgraded together, never one without the other (kagent's reference/versions page).
 #
 #   kagent-crds, substrate-crds    the CRDs (api.kagent.dev, ate.dev)
+#   kagent-database                the kagent namespace and the PostgreSQL cluster kagent and Substrate share: before
+#                                  Substrate, whose API server does not start without its database
 #   substrate-podcert              the controller that issues the pod certificates every Substrate component uses
 #   substrate-atelet               the node agent: runs the sandboxes' workers, moves snapshots to the object store
 #   substrate                      the control plane: API server, router, egress gateway, the bundled RustFS
 #   kagent                         the controller, the UI, the worker pool and the default harnesses
 #
-# Sync waves -5 to -1, in that order: every one BEFORE wave 0, where the root application itself is - an application
+# Sync waves -6 to -1, in that order: every one BEFORE wave 0, where the root application itself is - an application
 # in a later wave is never reached, because the root application waits there for its own health (2026-12-27).
 #
 # The two Substrate releases must be named exactly substrate-atelet and substrate (the charts look each other up by
@@ -28,7 +30,7 @@ metadata:
   name: kagent-crds
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "-5"
+    argocd.argoproj.io/sync-wave: "-6"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -54,7 +56,7 @@ metadata:
   name: substrate-crds
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "-5"
+    argocd.argoproj.io/sync-wave: "-6"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -70,6 +72,38 @@ spec:
     automated:
       selfHeal: true
       prune: false
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kagent-database
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://git.pmon.dev/schnappy/infra.git
+    targetRevision: main
+    path: clusters/production/kagent/database
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kagent
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
@@ -231,7 +265,7 @@ spec:
     - repoURL: https://git.pmon.dev/schnappy/infra.git
       targetRevision: main
       ref: values
-    # Our own raw manifests beside the chart: the namespace, the database, the model key.
+    # Our own raw manifests beside the chart: the model key.
     - repoURL: https://git.pmon.dev/schnappy/infra.git
       targetRevision: main
       path: clusters/production/kagent/resources
@@ -241,7 +275,6 @@ spec:
   syncPolicy:
     automated:
       selfHeal: true
-      # stateful: the database cluster's volume
       prune: false
     retry:
       limit: 10
