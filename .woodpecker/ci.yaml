@@ -39,6 +39,7 @@ steps:
         -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
         clusters/production/cluster-config
         clusters/production/argocd
+        clusters/production/paca
     backend_options:
       kubernetes:
         securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000 }

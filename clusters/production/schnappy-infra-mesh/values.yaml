@@ -75,3 +75,6 @@ jwt:
     - alerts.pmon.dev
     - prometheus.pmon.dev
     - runbooks.pmon.dev
+    # Paca does its own login (password, and Keycloak through its SSO; its bridge with a token of its own), so the
+    # gateway must not also enforce a Bearer JWT on its host - same as grafana/logs.
+    - paca.pmon.dev

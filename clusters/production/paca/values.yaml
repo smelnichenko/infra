@@ -1,0 +1,75 @@
+# Paca 0.24.0 Helm values - the board of the software factory (ops plan 138), on trial: its people's side here, its
+# agents' side (`paca agent bridge`, connecting out to this page) in agent-box's container on karabas.
+#
+# Driven by the paca Argo Application (clusters/production/argocd/apps/paca.yaml): the upstream OCI chart fed by this
+# file through `$values`, plus our own route in resources/. The namespace and the database are paca-database's.
+#
+# On trial, as it stands:
+# - the Secrets paca-secrets (the chart's keys, DATABASE_URL from CloudNativePG's paca-postgres-app) and paca-rustfs
+#   (the bundled store's keys) are made once by hand, their values random and printed nowhere - not in git, not in Vault;
+# - no backup of the database or the store.
+
+publicUrl: https://paca.pmon.dev
+
+secrets:
+  existingSecret: paca-secrets
+
+# CloudNativePG's cluster instead (database/postgres.yaml): DATABASE_URL comes from paca-secrets.
+postgres:
+  enabled: false
+
+valkey:
+  persistence:
+    size: 1Gi
+    storageClassName: local-path
+
+rustfs:
+  secret:
+    existingSecret: paca-rustfs
+  storageclass:
+    name: local-path
+    dataStorageSize: 5Gi
+
+api:
+  image:
+    tag: "0.24.0"
+  # Keycloak's issuer (auth.pmon.dev) resolves to a private address, which Paca's SSO refuses to fetch unless listed
+  sso:
+    privateHosts: auth.pmon.dev
+  plugins:
+    persistence:
+      # the cluster's one StorageClass (local-path) gives ReadWriteOnce alone; the API runs one replica
+      accessMode: ReadWriteOnce
+      storageClassName: local-path
+      size: 1Gi
+
+web:
+  image:
+    tag: "0.24.0"
+
+realtime:
+  image:
+    tag: "0.24.0"
+
+mcp:
+  image:
+    tag: "0.24.0"
+
+agentRunner:
+  image:
+    tag: "0.24.0"
+  sandbox:
+    image:
+      tag: "0.24.0"
+    # the factory's agents run in agent-box's container on karabas, through the bridge: no Docker inside a sandbox
+    # pod here (it needs a privileged container)
+    dockerInSandbox: false
+  # NodePorts into sandbox environments: off - nothing of the factory is reached that way
+  portForward:
+    enabled: false
+
+gateway:
+  # TLS ends at the cluster's gateway; Paca's Caddy serves plain HTTP behind it
+  autoHttps: false
+  # the cluster's pod network, where the gateway's pods are: their X-Forwarded-For is believed, nobody else's
+  trustedProxies: 10.42.0.0/16

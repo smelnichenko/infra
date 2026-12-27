@@ -1,0 +1,35 @@
+# Paca's database, in place of the chart's bundled postgres:16 (postgres.enabled: false). One instance, as every
+# database on this one-node cluster. CloudNativePG makes the owner paca and its Secret paca-postgres-app, whose uri the
+# one-time setup copies into Paca's own Secret as DATABASE_URL (the chart reads it from there).
+#
+# No backup yet (trial): the board's cards, comments and agents live here.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: paca-postgres
+  namespace: paca
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:9bcb0686d78d4e9cd31e704c30356364d705233284e88c30f219460edf2257bf
+  storage:
+    size: 5Gi
+    storageClass: local-path
+  bootstrap:
+    initdb:
+      database: paca
+      owner: paca
+      encoding: UTF8
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  probes:
+    startup:
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 60
+  monitoring:
+    enablePodMonitor: false
