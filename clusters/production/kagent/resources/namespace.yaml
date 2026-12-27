@@ -1,15 +1,15 @@
-# The Argo Application also sets CreateNamespace=true, but we declare the namespace
-# explicitly so the istio.io/rev label is present and sidecar injection is on for
-# every kagent pod from the first sync.
+# kagent's namespace, declared so that its labels are there from the first sync.
 apiVersion: v1
 kind: Namespace
 metadata:
   name: kagent
   labels:
-    istio.io/rev: default
-    # schnappy-infra's default-deny egress NetworkPolicy only permits egress to
-    # namespaces labelled environment in [production, test]. Without this label the
-    # Istio gateway and Prometheus (both in schnappy-infra) are denied egress to
-    # kagent at the source: the gateway's SYN to oauth2-proxy:4180 and the metrics
-    # scrapes to :8085/:8443 were dropped. This puts kagent in the production scope.
+    # NOT in the Istio mesh (no istio.io/rev): Agent Substrate secures its own connections with pod certificates, and
+    # its workers redirect a sandbox's traffic themselves - a sidecar in those pods would take the same traffic.
+    #
+    # Agent Substrate's API server admits callers from namespaces with this label alone; without it kagent's
+    # controller fails at startup ("context deadline exceeded").
+    ate.dev/api-access: "true"
+    # schnappy-infra's default-deny egress NetworkPolicy only permits egress to namespaces labelled environment in
+    # [production, test]: what in schnappy-infra will reach kagent (the gateway, Prometheus) needs it.
     environment: production

@@ -1,0 +1,44 @@
+# The database kagent and Agent Substrate share, each in a schema of its own (kagent, substrate): the charts deploy
+# none. One instance, as every database on this one-node cluster.
+#
+# NOT in git, made once by hand after this cluster is up (kagent's setup/helm page): each project's setup.sql, run as
+# the superuser inside the pod - it makes the roles kagent_owner / kagent_readwrite / substrate_owner /
+# substrate_readwrite, their login users and the two schemas - and the four Secrets with the connection strings
+# (kagent-postgres-owner, kagent-postgres-readwrite here; substrate-postgres-owner, substrate-postgres-readwrite in
+# ate-system). Agent Substrate cannot be given a CA file in this release, so its connection encrypts (sslmode=require)
+# without verifying this cluster's own certificate authority.
+#
+# No backup yet (first version): sessions, schedules and the agents' history live here.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: kagent-postgres
+  namespace: kagent
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:9bcb0686d78d4e9cd31e704c30356364d705233284e88c30f219460edf2257bf
+  storage:
+    size: 5Gi
+    storageClass: local-path
+  bootstrap:
+    initdb:
+      # the application user CloudNativePG makes for this database is not used: the setup scripts make their own
+      database: kagent
+      owner: kagent
+      encoding: UTF8
+      localeCType: C
+      localeCollate: C
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  probes:
+    startup:
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 60
+  monitoring:
+    enablePodMonitor: false

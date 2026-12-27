@@ -1,372 +1,52 @@
-# kagent Helm values — Phase 1 (read-only / advisory), single-node prod.
+# kagent 1.1 Helm values - the runtime of the software factory (ops plan 138), first version.
 #
-# Driven by the kagent Argo Application (clusters/production/argocd/apps/kagent.yaml).
-# Like cert-manager/kube-prometheus-stack it's an upstream OCI Helm chart fed by this
-# file via the `$values` ref — but kagent EXTENDS that with a third `path:` source for
-# its own raw CRs (namespace, mesh/network policy, route, ModelConfigs, ExternalSecrets,
-# monitoring), making it a self-contained app rather than the 2-source chart-only
-# layout those apps use. No kustomize-with-helm, no repo-server --enable-helm.
+# Driven by the kagent Argo Application (clusters/production/argocd/apps/kagent.yaml): the upstream OCI chart fed by
+# this file through the `$values` ref, plus our own manifests in resources/ (the namespace, the database, the model
+# key). Agent Substrate, which every agent session runs on, is the four substrate-* applications beside it.
+#
+# First version, as it stands:
+# - the UI is not routed from outside: `kubectl port-forward -n kagent svc/kagent-ui 8082:8080`. The API admits every
+#   caller that reaches it (config.server.auth.mode insecure, the chart's default), so nothing may route to it before
+#   an authenticating proxy stands in front.
+# - the model key is the disabled placeholder of resources/externalsecret-anthropic.yaml: agents answer nothing until
+#   the operator turns the key on.
 
-# Anthropic is the only provider; we own the ModelConfig CRs (claude-sonnet /
-# claude-haiku in resources/modelconfigs.yaml), so the chart-generated default
-# ModelConfig also points at Anthropic and reads the key from our ESO-synced
-# Secret rather than an inline apiKey.
-# The controller's and the UI's pods (the chart's top-level key feeds both): their istio sidecars request 10m, not the
-# default 100m — kagent is idle (disabled 2026-09-21) and ten's reservable CPU goes to masi's CI step instead.
-podAnnotations:
-  sidecar.istio.io/proxyCPU: "10m"
-
-# OFF since 2026-10-01 (operator): the agents have been at 0 since 2026-09-21 and nothing else here does any work
-# without them, so the controller, UI, tools, grafana-mcp and oauth2-proxy run 0 replicas too (their replica keys
-# below). The bundled Postgres still RUNS, 1 replica: the chart has no replica key for it. The way back: these
-# replicas to 1, then the steps for the agents (a key of kagent's own with a spend limit first).
-
+# Anthropic is the only provider: the chart's default ModelConfig reads the key from our ESO-synced Secret.
 providers:
   default: anthropic
   anthropic:
     provider: Anthropic
-    model: "claude-sonnet-4-6"
+    # the operator's choice for the factory's agents (2026-12-25): Claude Opus 5.5, no cheaper model
+    model: "claude-opus-5-5"
     apiKeySecretRef: kagent-anthropic
     apiKeySecretKey: ANTHROPIC_API_KEY
 
-# Scope the controller to the kagent namespace — all our Agents/ModelConfigs live
-# here. Watching every namespace caches cluster-wide objects on first sync, which
-# overran the controller's startup window (exit 137, even at 1Gi); namespaced is
-# far lighter and starts fast. The tools' read-only ClusterRole is separate (below).
-rbac:
-  namespaces:
-    - kagent
-
-# ---------------------------------------------------------------------------
-# Database.
-#
-# The controller has NO SQLite fallback: its Deployment template hard-fails the
-# render unless one of database.postgres.{url,urlFile,bundled.enabled} is set,
-# and it always exports a POSTGRES_DATABASE_URL. Phase 1 runs memory/vector OFF
-# (vectorEnabled:false), but a Postgres connection is still mandatory, so we keep
-# the chart's bundled instance.
-#
-# SECURITY NOTE: the bundled instance uses hardcoded kagent/kagent credentials
-# (the chart names them dev/eval-only). That is acceptable here ONLY because the
-# database pod is network-isolated — the kagent-default NetworkPolicy denies all
-# ingress to it except from inside the namespace, and STRICT mTLS guards
-# east-west — and it holds no Vault-fed secrets. Migrating to a CNPG cluster with
-# ESO-delivered credentials is the tracked follow-up; until then do not expose
-# this Postgres beyond the namespace.
-#
-# The bundled instance renders as a plain Deployment plus a standalone RWO PVC
-# (not a StatefulSet). With memory/vector OFF the data is ephemeral session
-# state; the PVC is caught only by the weekly all-namespaces Velero backup
-# (full-weekly) — the daily schedule is scoped to schnappy-production and
-# excludes kagent — so it is loosely covered, not a data-loss gap pending the
-# CNPG migration.
-database:
-  postgres:
-    vectorEnabled: false
-    bundled:
-      enabled: true
-      storage: 500Mi
-      resources:
-        requests:
-          cpu: 25m
-          memory: 128Mi
-        limits:
-          cpu: 250m
-          memory: 256Mi
-
-# ---------------------------------------------------------------------------
-# Controller — operator + REST/A2A API. SSO is enforced by the oauth2-proxy in
-# front of the UI; the controller trusts the proxy-set JWT (trusted-proxy mode).
-# ---------------------------------------------------------------------------
 controller:
-  replicas: 0   # off since 2026-10-01, see the top
-  auth:
-    mode: trusted-proxy
-  # The controller-runtime manager's cache sync can take >60s on a busy API server,
-  # which the chart's default startup probe (delay 15s + 3x15s = 60s) kills mid-start
-  # (exit 137, "failed startup probe"). Give it generous startup headroom; the
-  # readiness probe (period 30s) governs once it's healthy.
-  startupProbe:
-    httpGet:
-      path: /health
-      port: http
-    initialDelaySeconds: 15
-    periodSeconds: 15
-    failureThreshold: 30
-  resources:
-    requests:
-      cpu: 25m
-      memory: 128Mi
-    # Watches all namespaces (caches cluster-wide objects), so 512Mi OOMs (exit 137);
-    # 1Gi gives the controller-runtime cache headroom on first sync.
-    limits:
-      memory: 1Gi
-  # Plain-HTTP /metrics so the ServiceMonitor (resources/servicemonitor.yaml) can
-  # scrape without client TLS/bearer plumbing. The dedicated metrics Service is
-  # only reachable in-namespace + from Prometheus (NetworkPolicy).
-  metrics:
+  # the controller talks to Agent Substrate with a pod certificate (its identity there is
+  # spiffe://cluster.local/ns/kagent/sa/kagent-controller - named in the substrate application's values)
+  substrateClientCertificate:
     enabled: true
-    secureServing: false
-    bindAddress: ":8443"
-    service:
-      port: 8443
-  # Stamp a stable label on every dynamically-spawned agent pod so the
-  # NetworkPolicy can scope external (Anthropic) egress to ONLY the agent
-  # runtime — the controller/ui/tools/postgres get no internet egress.
-  agentDeployment:
-    podLabels:
-      kagent.pmon.dev/egress: anthropic
 
-# UI — Next.js console. Reached only via oauth2-proxy (the HTTPRoute targets the
-# proxy, not the UI directly), so it is never exposed unauthenticated.
-ui:
-  replicas: 0   # off since 2026-10-01, see the top
-  resources:
-    requests:
-      cpu: 25m
-      memory: 256Mi
-    limits:
-      memory: 1Gi
-
-# ---------------------------------------------------------------------------
-# Built-in MCP tool executor. The tool server runs the actual kubectl/k8s calls
-# under its own ServiceAccount on behalf of every agent, so its RBAC is the real
-# blast radius.
-#
-# Phase 1 is read-only/advisory FOR THE AGENT/LLM TOOL SURFACE, enforced 3 ways:
-#   - rbac.readOnly:true   → the subchart renders a get/list/watch ClusterRole
-#                            named kagent-tools-read-role (NOT the default
-#                            apiGroups/resources/verbs:["*"] cluster-admin role).
-#   - rbac.allowSecrets:false → Secrets are excluded from that role, so an agent
-#                            cannot exfiltrate Vault-fed credentials via the LLM.
-#   - tools.args: --read-only → also disables write operations at the app layer.
-#
-# SCOPE NOTE: "read-only" here means the tools SA (the SA every agent's kubectl
-# calls run under). The chart ALSO binds the separate kagent-controller SA to a
-# chart-mandated operator role with core/apps/batch/gateway write — that is the
-# operator reconciling its own Agent/ModelConfig CRs and the agent Deployments it
-# spawns, NOT an LLM-reachable surface. So the residual write blast radius in
-# Phase 1 is the controller operator, not the agents.
-#
-# The base read-only role only covers core/apps/batch/networking/autoscaling.
-# additionalRules adds get/list/watch for exactly the CRD groups the Phase-1
-# agents reason over, plus the read-only cluster-topology groups the base role
-# omits (nodes, RBAC objects, CRDs, API services, admission webhooks). Every rule
-# is get/list/watch only — no create/update/patch/delete, no `secrets`, no `*`
-# verb.
-# ---------------------------------------------------------------------------
-kagent-tools:
-  enabled: true
-  replicaCount: 0   # off since 2026-10-01, see the top
-  # the sidecar's CPU request is the istio default (100m) unless said: 10m frees reservable CPU on ten (masi's CI step)
-  podAnnotations:
-    sidecar.istio.io/proxyCPU: "10m"
-  tools:
-    # the chart reads tools.resources (a kagent-tools.resources here never applied: the pod requested the chart's 100m)
+# The pool of workers the sandboxes run in. One worker: it holds many suspended sessions and runs the active ones.
+substrateWorkerPool:
+  create: true
+  workerImage: "ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.1.0"
+  template:
+    # stated, because a worker without limits reports the whole node as its capacity - and ten is at 72% of its
+    # memory (read 2026-12-27). The documentation's own example figures.
     resources:
       requests:
-        cpu: 25m
-        memory: 128Mi
+        cpu: 500m
+        memory: 1Gi
       limits:
-        memory: 256Mi
-    # App-layer guard rail, paired with the read-only RBAC below.
-    args:
-      - "--read-only"
-    # Publish the native tools ServiceMonitor (Prometheus selects all
-    # ServiceMonitors cluster-wide; the release label is harmless convention).
-    metrics:
-      servicemonitor:
-        enabled: true
-        labels:
-          release: schnappy
-  rbac:
-    create: true
-    readOnly: true
-    allowSecrets: false
-    additionalRules:
-      # ---- cluster topology the base read-only role omits ----
-      # Nodes / componentstatuses — scheduling and node-health reasoning.
-      - apiGroups: [""]
-        resources: ["nodes", "nodes/status", "componentstatuses"]
-        verbs: ["get", "list", "watch"]
-      # Endpoints/EndpointSlices — service-to-pod resolution for debugging.
-      - apiGroups: [""]
-        resources: ["endpoints"]
-        verbs: ["get", "list", "watch"]
-      - apiGroups: ["discovery.k8s.io"]
-        resources: ["endpointslices"]
-        verbs: ["get", "list", "watch"]
-      # PVCs / PVs — storage topology.
-      - apiGroups: [""]
-        resources: ["persistentvolumeclaims", "persistentvolumes"]
-        verbs: ["get", "list", "watch"]
-      # RBAC objects — read-only, so agents can explain who-can-do-what.
-      # (Reading RoleBindings/Roles never exposes Secret contents.)
-      - apiGroups: ["rbac.authorization.k8s.io"]
-        resources: ["clusterroles", "clusterrolebindings", "roles", "rolebindings"]
-        verbs: ["get", "list", "watch"]
-      # CRD inventory + aggregated API discovery (helm/k8s agents).
-      - apiGroups: ["apiextensions.k8s.io"]
-        resources: ["customresourcedefinitions"]
-        verbs: ["get", "list", "watch"]
-      - apiGroups: ["apiregistration.k8s.io"]
-        resources: ["apiservices"]
-        verbs: ["get", "list", "watch"]
-      # Admission webhooks — diagnosing rejected applies.
-      - apiGroups: ["admissionregistration.k8s.io"]
-        resources: ["validatingwebhookconfigurations", "mutatingwebhookconfigurations"]
-        verbs: ["get", "list", "watch"]
-      # Metrics API — `kubectl top` style resource reads.
-      - apiGroups: ["metrics.k8s.io"]
-        resources: ["pods", "nodes"]
-        verbs: ["get", "list", "watch"]
-      # ---- stack CRDs the Phase-1 agents reason over: read-only get/list/watch
-      # on all CRs in these groups (one rule — resources/verbs are identical, so
-      # apiGroups just lists the groups). Istio mesh (istio-agent), Cilium
-      # (cilium-policy/debug), Gateway API, Argo CD (status/health/drift, no sync),
-      # Prometheus Operator (promql/observability), CNPG, Strimzi, Velero,
-      # External Secrets (CR status only — allowSecrets:false still denies the
-      # Secret payloads), cert-manager. ----
-      - apiGroups:
-          - networking.istio.io
-          - security.istio.io
-          - telemetry.istio.io
-          - extensions.istio.io
-          - install.istio.io
-          - cilium.io
-          - gateway.networking.k8s.io
-          - argoproj.io
-          - monitoring.coreos.com
-          - postgresql.cnpg.io
-          - kafka.strimzi.io
-          - velero.io
-          - external-secrets.io
-          - cert-manager.io
-        resources: ["*"]
-        verbs: ["get", "list", "watch"]
+        cpu: "2"
+        memory: 4Gi
 
-# ---------------------------------------------------------------------------
-# Agents. The chart's built-in agents are DISABLED here and replaced by grounded,
-# read-only, Skills-enabled Agent CRs of the same name in resources/agents.yaml —
-# the chart exposes only enabled/resources per agent (no hook for prompt / tools /
-# model / skills), so disabling the built-in frees the name slot for our CR. The
-# fleet is also trimmed: promql-agent is dropped (0 tools, absorbed into
-# observability-agent) and cilium-policy-agent is merged into cilium-debug-agent.
-# (Disabled built-ins that were already running need a one-time manual delete —
-# Argo prune:false won't remove the now-orphaned objects.) The 3 mutating agents
-# stay off.
-# ---------------------------------------------------------------------------
-argo-rollouts-agent:
-  enabled: false
-cilium-manager-agent:
-  enabled: false
-kgateway-agent:
-  enabled: false
-k8s-agent:
-  enabled: false
-istio-agent:
-  enabled: false
-promql-agent:
-  enabled: false
-observability-agent:
-  enabled: false
-helm-agent:
-  enabled: false
-cilium-policy-agent:
-  enabled: false
-cilium-debug-agent:
-  enabled: false
-
-# ---------------------------------------------------------------------------
-# Footprint trimming on the single node — disable optional MCP add-ons we don't
-# need. querydoc is a docs-RAG sidecar (and would need an OpenAI key); kmcp manages
-# user-authored MCPServer CRDs we don't ship yet.
-querydoc:
-  enabled: false
-kmcp:
-  enabled: false
-
-# Grafana MCP server (mcp-grafana) — backs the observability-agent's Grafana tools.
-# Targets the cluster Grafana in schnappy-infra (not the chart-default in-namespace
-# grafana) with a read-only Viewer service-account token synced from Vault by ESO
-# (secret kagent-grafana / GRAFANA_SERVICE_ACCOUNT_TOKEN). The grafana NP in the
-# schnappy-observability chart allows kagent->grafana:3000; kagent egress already does.
-grafana-mcp:
+# the ready-made Harnesses (kagent's own engine, Claude Code, Codex), so that an Agent can name one
+harnesses:
   enabled: true
-  replicas: 0   # off since 2026-10-01, see the top
-  grafana:
-    # Base URL WITH scheme and NO /api suffix — mcp-grafana appends /api/... itself,
-    # and a scheme-less value yields "https:///api/..." (no host). http:// because
-    # Grafana serves plaintext on :3000; the Istio sidecar adds mTLS transparently.
-    url: "http://schnappy-grafana.schnappy-infra:3000"
-    secretRef: kagent-grafana
-  # Extra KEY: value pairs merged into the grafana-mcp ConfigMap and consumed via
-  # envFrom. Pin the org explicitly: the Viewer SA token is bound to "Main Org."
-  # (orgId 1, the only org), but with GRAFANA_ORG_ID unset mcp-grafana logs a
-  # per-request WARN ("No org ID found ... using default org"). This silences the
-  # warning and makes the targeted org explicit/reproducible. It does NOT change
-  # which datasources are visible (the token already resolves all 3 in org 1).
-  config:
-    GRAFANA_ORG_ID: "1"
-  resources:
-    requests: { cpu: 25m, memory: 64Mi }
-    limits: { memory: 256Mi }
 
-# ---------------------------------------------------------------------------
-# SSO via the bundled oauth2-proxy in trusted-proxy mode, fronting the UI.
-# OIDC client (kagent-ui, confidential) + cookie-secret are delivered by ESO
-# into the kagent-oauth2-proxy Secret (resources/externalsecret-oauth2-proxy.yaml).
-# ---------------------------------------------------------------------------
-oauth2-proxy:
-  enabled: true
-  replicaCount: 0   # off since 2026-10-01, see the top
-  podAnnotations:
-    sidecar.istio.io/proxyCPU: "10m"
-  # The public entry point — give it a request floor + memory bound rather than
-  # scheduling BestEffort (every sibling pod carries a request).
-  resources:
-    requests:
-      cpu: 25m
-      memory: 64Mi
-    limits:
-      memory: 256Mi
-  redis:
-    enabled: false
-  sessionStorage:
-    type: cookie
-  config:
-    existingSecret: kagent-oauth2-proxy
-  extraEnv:
-    - name: OIDC_ISSUER_URL
-      value: "https://auth.pmon.dev/realms/schnappy"
-    - name: OIDC_REDIRECT_URL
-      value: "https://kagent.pmon.dev/oauth2/callback"
-    - name: UPSTREAM_URL
-      value: "http://kagent-ui:8080"
-  extraArgs:
-    # SECURITY: override the chart-default skip-auth-regex, which exempts
-    # `api/agentharnesses/.*/gateway` — that would leave the unauthenticated A2A
-    # agent-gateway path reachable through the proxy. Phase 1 does not expose A2A,
-    # so we drop that clause and keep ONLY the genuine login-page/static-asset
-    # exemptions (login, Next.js assets, branded images, favicon) needed for the
-    # branded login screen and k8s probes to work.
-    skip-auth-regex: "^/(login|_next/static|_next/image|login-bg\\.(jpg|png|webp)|logo-.*\\.png|favicon\\.ico).*$"
-    # Authorization gate: email_domains:["*"] admits any successfully-authenticated
-    # Keycloak user. The schnappy realm is closed-registration (self-registration
-    # was disabled), so realm membership IS the current gate. Tightening to a
-    # dedicated ops group (--allowed-group=<group>) is the follow-up once such a
-    # group exists; no group name is invented here.
-    email-domain: "*"
-    # Drop the chart-default `groups` scope. kagent authenticates via trusted-proxy
-    # on the `sub` claim (no group-based authz / --allowed-group), and the kagent-ui
-    # Keycloak client has no `groups` client scope assigned — requesting it makes
-    # Keycloak reject the login with `invalid_scope`. Re-add (after assigning the
-    # scope in Keycloak) if/when group-gating lands.
-    scope: "openid profile email"
-    # AUTH PATH NOTE: the chart hard-codes --skip-jwt-bearer-tokens=true, so a
-    # request carrying a Bearer token the proxy can validate against the OIDC
-    # issuer is admitted WITHOUT the interactive cookie flow. Combined with the
-    # gateway no longer enforcing a JWT on kagent.pmon.dev (the schnappy-infra-mesh
-    # passthrough), oauth2-proxy's own token validation is the gate for API
-    # clients. That is intended (realm membership is closed), but it is a second
-    # auth path beyond the cookie login — kept deliberately, documented here.
+# kagent's built-in cluster tools (kubectl, helm, istioctl, ... with their own ServiceAccount): off. The factory's
+# agents work on source code and get no access to the cluster (plan 138).
+kagent-tools:
+  enabled: false
