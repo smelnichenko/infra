@@ -5,9 +5,8 @@
 # key). Agent Substrate, which every agent session runs on, is the four substrate-* applications beside it.
 #
 # First version, as it stands:
-# - the UI is not routed from outside: `kubectl port-forward -n kagent svc/kagent-ui 8082:8080`. The API admits every
-#   caller that reaches it (config.server.auth.mode insecure, the chart's default), so nothing may route to it before
-#   an authenticating proxy stands in front.
+# - the web page is at kagent.pmon.dev, behind a Keycloak login (the chart's oauth2-proxy, below). The realm admits no
+#   self-registration, so its members are who gets in.
 # - the model key is the disabled placeholder of resources/externalsecret-anthropic.yaml: agents answer nothing until
 #   the operator turns the key on.
 
@@ -50,3 +49,39 @@ harnesses:
 # agents work on source code and get no access to the cluster (plan 138).
 kagent-tools:
   enabled: false
+
+# The controller trusts the identity in the token the login proxy passes on (trusted-proxy mode). It does NOT verify
+# that token itself (kagent's identity page). No route reaches its port 8083 from outside; inside the cluster any pod
+# still can (no network policy of ours in this namespace yet - first version), as it could with no token at all in the
+# chart's default mode.
+config:
+  server:
+    auth:
+      mode: trusted-proxy
+
+# The login in front of the web page: Keycloak's schnappy realm, a cookie session. Its client and cookie key come from
+# Vault (resources/externalsecret-oauth2-proxy.yaml).
+oauth2-proxy:
+  enabled: true
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  config:
+    existingSecret: kagent-oauth2-proxy
+  extraEnv:
+    # the chart's own first entry, kept: it rolls the proxy when its sign-in page changes
+    - name: KAGENT_OAUTH2_PROXY_SIGNIN_TEMPLATE_CHECKSUM
+      value: '{{ include "kagent.oauth2ProxySignInHTML" . | sha256sum }}'
+    - name: OIDC_ISSUER_URL
+      value: "https://auth.pmon.dev/realms/schnappy"
+    - name: OIDC_REDIRECT_URL
+      value: "https://kagent.pmon.dev/oauth2/callback"
+    - name: UPSTREAM_URL
+      value: "http://kagent-ui:8080"
+  extraArgs:
+    # the Keycloak client kagent-ui has no `groups` client scope: asking for it makes Keycloak refuse the login
+    # (invalid_scope - found with kagent 0.9.9)
+    scope: "openid profile email"
