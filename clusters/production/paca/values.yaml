@@ -37,6 +37,12 @@ api:
   sso:
     privateHosts: auth.pmon.dev
   plugins:
+    # Paca's Gitea/Forgejo plugin reaches our git server, whose name resolves to a private address: plugins may reach
+    # such an address only for the hosts listed here
+    fetchPrivateHosts: git.pmon.dev
+    # the plugins that may read ENCRYPTION_KEY (it encrypts their stored tokens): Paca's built-in list, which this
+    # replaces, and the Gitea/Forgejo plugin, which is not on it
+    encryptionKeyAllowlist: com.paca.github,com.paca.gitlab,com.paca.smtp,com.paca.webhook,com.paca.gitea
     persistence:
       # the cluster's one StorageClass (local-path) gives ReadWriteOnce alone; the API runs one replica
       accessMode: ReadWriteOnce
