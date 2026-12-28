@@ -19,6 +19,15 @@ spec:
       database: paca
       owner: paca
       encoding: UTF8
+  # Paca's plugins run their migrations under a restricted role of their own, which Paca makes as its database user:
+  # the owner needs CREATEROLE (com.paca.gitea's install failed without it, 2026-12-28). Its password stays CloudNativePG's
+  # (paca-postgres-app): no passwordSecret here, so this manages the role's attributes alone.
+  managed:
+    roles:
+      - name: paca
+        ensure: present
+        login: true
+        createrole: true
   resources:
     requests:
       cpu: 50m
