@@ -47,6 +47,10 @@ gatewayLanOnly:
     - hubble.pmon.dev
     - reports.pmon.dev
     - runbooks.pmon.dev
+    # agentmemory, the factory agents' memory in Hindsight's place (agentmemory/resources/): its API asks for its bearer
+    # secret, and its viewer's page - which holds no memory - answers anybody who reaches it. The LAN alone, for the
+    # same clients
+    - memory.pmon.dev
   # masi's MCP endpoint, LAN-only for now (decided 2026-12-02): its tools are not reachable from outside the home
   # network, a copied token included. Its prefix covers every form masi serves - Istio decodes a letter's %-escape,
   # resolves ./ and ../ and merges doubled slashes (istiod's pathNormalization MERGE_SLASHES) before matching; masi's
@@ -78,3 +82,6 @@ jwt:
     # Paca does its own login (password, and Keycloak through its SSO; its bridge with a token of its own), so the
     # gateway must not also enforce a Bearer JWT on its host - same as grafana/logs.
     - paca.pmon.dev
+    # agentmemory's API takes a bearer secret of its own, which is no token of Keycloak's: enforced here, every request
+    # of the agents would end at the gateway with 401.
+    - memory.pmon.dev

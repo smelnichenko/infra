@@ -1,0 +1,61 @@
+# agentmemory at memory.pmon.dev: one host for its two listeners, split by path.
+#
+#   /agentmemory/...   the REST API (3111): the data API, the MCP server (/agentmemory/mcp) and the viewer's live
+#                      events. Its gate is the bearer secret (AGENTMEMORY_SECRET): without it every route answers 401,
+#                      but /agentmemory/livez (the probes' "the process serves HTTP"). The agents' requests get the
+#                      secret from toll on karabas; the containers hold none.
+#   the rest           the viewer (3113): the web page itself, which holds no memory and no secret.
+#
+# One host and not two, because of how the page calls the API: at its own origin, under /agentmemory/ (its Content
+# Security Policy allows no other), with the bearer secret a person typed into it. The REST API serves those very paths,
+# so the page's calls go straight to it; the viewer's own relay of them (10 s an answer, 1 MB a request) is left out.
+# /agentmemory/viewer alone goes to the viewer: the REST API answers it with a redirect to port 3113, which nothing
+# outside the cluster reaches.
+#
+# The LAN only: the gateway answers this host to no other client (schnappy-infra-mesh's gatewayLanOnly), and enforces no
+# Keycloak token on it (its passthrough list): the bearer secret is agentmemory's, not a token of ours.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: schnappy-production-agentmemory-route
+  namespace: schnappy-production
+spec:
+  hostnames:
+    - memory.pmon.dev
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: schnappy-infra-gateway
+      namespace: schnappy-infra
+      sectionName: https
+  rules:
+    - matches:
+        - path:
+            type: Exact
+            value: /agentmemory/viewer
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: schnappy-production-agentmemory
+          port: 3113
+          weight: 1
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /agentmemory
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: schnappy-production-agentmemory
+          port: 3111
+          weight: 1
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: schnappy-production-agentmemory
+          port: 3113
+          weight: 1

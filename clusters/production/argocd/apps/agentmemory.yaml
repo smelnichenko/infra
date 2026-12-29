@@ -1,0 +1,46 @@
+# agentmemory, the long-term memory of the software factory's agents (ops plan 138), in Hindsight's place: our fork
+# (git.pmon.dev/schnappy/agentmemory: agentmemory without the iii engine, one Node process, its state in PostgreSQL).
+# The Builder and the Reviewer (agent-box's containers on karabas) reach its MCP server at
+# memory.pmon.dev/agentmemory/mcp and their Claude Code hooks send each session to it; people look into it through its
+# viewer at memory.pmon.dev. The LAN only.
+#
+# One more app of schnappy-production, not a namespace of its own: its database is in production's own CloudNativePG
+# cluster (schnappy-production-postgres: the database and the role agentmemory, in schnappy-production-data's
+# postgres.databases), and every client of that cluster is a pod of that namespace in the mesh, known to the database
+# by its service account. Plain manifests (agentmemory/resources/): there is no chart.
+#
+# Sync wave -1: before wave 0, where the root application itself is - an application in root's own wave or after it is
+# never reached while root waits on its own health. No CreateNamespace: the namespace is cluster-config's, with the
+# mesh's label - made here first it would have none, and the pod no sidecar.
+#
+# Made once by hand, not in git (agentmemory/agentmemory-once.sh): the Secrets agentmemory-llm and agentmemory-keys.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agentmemory
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://git.pmon.dev/schnappy/infra.git
+    targetRevision: main
+    path: clusters/production/agentmemory/resources
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: schnappy-production
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
+    syncOptions:
+      - ServerSideApply=true

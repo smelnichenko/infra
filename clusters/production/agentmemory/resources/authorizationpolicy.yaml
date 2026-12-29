@@ -1,0 +1,33 @@
+# agentmemory's two ports answer the Istio gateway alone, as the mesh chart has it for the namespace's other apps
+# (platform's schnappy-mesh, <release>-<app>-http): no other workload of the mesh reaches the REST API or the viewer,
+# with the bearer secret or without. The kubelet's probes do not pass here (the sidecar's own port answers them).
+#
+# The other half of the mesh's part is NOT here: the database's own AuthorizationPolicy
+# (schnappy-production-postgres, platform's schnappy-mesh) lists the service accounts it admits on 5432, and
+# schnappy-production-agentmemory must be in that list before production enforces it. Today it is a dry run
+# (authorizationPolicies.dryRun.postgres), so nothing is refused. A second ALLOW policy for those pods made here would
+# be wrong either way: enforced, it would be the only one that counts and refuse every other client; as a dry run, it
+# would stay one when the chart's is enforced.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: schnappy-production-agentmemory-http
+  namespace: schnappy-production
+  labels:
+    app.kubernetes.io/name: agentmemory
+    app.kubernetes.io/component: agentmemory
+    app.kubernetes.io/part-of: schnappy
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: agentmemory
+  action: ALLOW
+  rules:
+    # North-south: the Istio ingress gateway (schnappy-infra)
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/schnappy-infra/sa/schnappy-infra-gateway-istio
+      to:
+        - operation:
+            ports: ["3111", "3113"]
