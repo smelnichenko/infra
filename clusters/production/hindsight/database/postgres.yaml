@@ -1,0 +1,68 @@
+# Hindsight's database, in place of the chart's bundled ankane/pgvector:latest (postgresql.enabled: false). One
+# instance, as every database on this one-node cluster; the image is Paca's, which carries pgvector 1.0.0, pg_trgm and
+# btree_gin. CloudNativePG makes the owner hindsight and its Secret hindsight-postgres-app, whose password the chart
+# reads straight from there (postgresql.external.existingSecret).
+#
+# 8Gi is the size the chart gives its own database.
+#
+# No backup yet (trial), as Paca's: the agents' memories live here.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: hindsight-postgres
+  namespace: hindsight
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:9bcb0686d78d4e9cd31e704c30356364d705233284e88c30f219460edf2257bf
+  storage:
+    size: 8Gi
+    storageClass: local-path
+  bootstrap:
+    initdb:
+      database: hindsight
+      owner: hindsight
+      encoding: UTF8
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  probes:
+    startup:
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 60
+  monitoring:
+    enablePodMonitor: false
+---
+# The extensions Hindsight's migrations call for, kept present by CloudNativePG as masi's pgvector is (platform's
+# schnappy-data cnpg-databases): creating pgvector wants a superuser, which the owner hindsight is not - without it the
+# API ends its first start with "pgvector extension is required but not installed". vector holds the memories'
+# embeddings. pg_trgm and btree_gin are for the indexes of its entity-name matching, bank by bank: Hindsight tries to
+# create both itself and, refused, goes on with slower lookups and a warning in its log alone - here they are there
+# before it asks. In public: Hindsight looks for its extensions there and moves one it finds elsewhere.
+# retain: deleting this resource never drops the database.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: hindsight-postgres-hindsight
+  namespace: hindsight
+spec:
+  cluster:
+    name: hindsight-postgres
+  name: hindsight
+  owner: hindsight
+  ensure: present
+  databaseReclaimPolicy: retain
+  extensions:
+    - name: vector
+      ensure: present
+      schema: public
+    - name: pg_trgm
+      ensure: present
+      schema: public
+    - name: btree_gin
+      ensure: present
+      schema: public

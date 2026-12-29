@@ -1,0 +1,122 @@
+# Hindsight 1.4.1 Helm values - the long-term memory of the software factory's agents (ops plan 138), on trial: the
+# Builder and the Reviewer (agent-box's containers on karabas) keep and recall what they learn about schnappy/factory
+# through its MCP server, https://hindsight.pmon.dev/mcp/schnappy-factory/ - one memory bank, schnappy-factory, which
+# Hindsight makes at its first use.
+#
+# Driven by the hindsight Argo Application (clusters/production/argocd/apps/hindsight.yaml): the upstream OCI chart fed
+# by this file through `$values`, plus our own route in resources/. The namespace, its NetworkPolicies and registry
+# Secret, and the database are hindsight-database's.
+#
+# On trial, as it stands:
+# - its model work (extracting facts from what an agent keeps, consolidating them, answering a reflect) runs on the
+#   operator's Claude subscription, through Hindsight's claude-code provider. Hindsight's own docs keep that provider
+#   for personal use on one's own machine and name the anthropic provider with an API key for a server: read
+#   https://hindsight.ai/oss/developer/models#claude-code-setup-claude-promax before this leaves the trial;
+# - the Secrets hindsight-llm (the Claude token) and hindsight-keys (Hindsight's own keys, random) are made once by
+#   hand (hindsight-once.sh), printed nowhere - not in git, not in Vault;
+# - no backup of the database.
+
+# Every key of this Secret becomes a variable of the API and of the control plane alike (the chart has no other way to
+# give the control plane a Secret):
+#   HINDSIGHT_API_TENANT_API_KEY    the bearer key the API asks for at /v1 and /mcp
+#   HINDSIGHT_CP_DATAPLANE_API_KEY  the same key, under the name the control plane sends it by
+#   HINDSIGHT_CP_ACCESS_KEY         the control plane's own login: the key a person types into its page
+existingSecret: hindsight-keys
+
+# CloudNativePG's cluster instead (database/postgres.yaml); the password straight from CloudNativePG's own Secret.
+postgresql:
+  enabled: false
+  external:
+    host: hindsight-postgres-rw
+    port: 5432
+    database: hindsight
+    username: hindsight
+    existingSecret: hindsight-postgres-app
+    existingSecretPasswordKey: password
+
+# The chart makes no service account: its pods then run as the namespace's default one, which carries the pull Secret
+# of our registry (database/registry.yaml) - the chart has no imagePullSecrets value.
+serviceAccount:
+  create: false
+
+api:
+  # Our build of upstream's hindsight-api 1.4.1 with our pinned Claude Code (platform's hindsight-api/): the tag is the
+  # short sha of the platform commit on main that built it.
+  image:
+    repository: git.pmon.dev/schnappy/hindsight-api
+    tag: TAG_FROM_PLATFORM_BUILD
+  # One pod at a time, never two: the old one ends before the new one starts. The model cache volume is ReadWriteOnce,
+  # and two pods under one worker id (below) would each take the other's tasks for its own.
+  strategy:
+    type: Recreate
+  # The chart's own example. The API answers nothing until it has migrated the database and loaded its models (fetched
+  # first, on the very first start); without this the liveness probe ends a start that takes more than a minute.
+  # A start proves nothing about the model work: Hindsight's check of the provider at its start only warns in the log
+  # ("LLM connection verification failed"), and the pod is ready with a wrong token as with a right one.
+  startupProbe:
+    httpGet:
+      path: /health/live
+      port: 8888
+    periodSeconds: 10
+    failureThreshold: 60
+  # Resources: the chart's own, not repeated here - requests 500m and 1Gi, limits 2 CPUs and 8Gi. The 8Gi is for
+  # knowledge banks (their embedder holds 3.7 GB once loaded); a memory bank alone stays near 1 to 1.5 GB, plus
+  # a Claude Code process for the length of each model call.
+  env:
+    # The model work through Claude Code and the operator's Claude subscription: the provider starts the image's
+    # `claude` for every call, with the token of hindsight-llm as CLAUDE_CODE_OAUTH_TOKEN. The model by its full id:
+    # the provider's own default is claude-sonnet-5-5, and Claude Code's alias `opus` is another model.
+    HINDSIGHT_API_LLM_PROVIDER: claude-code
+    HINDSIGHT_API_LLM_MODEL: claude-opus-5-5
+    # The API's own gate: the data API (/v1) and the MCP server (/mcp) ask for HINDSIGHT_API_TENANT_API_KEY as a bearer
+    # key and answer 401 without it; /v1/version (the version and what is switched on) answers anybody. Unset,
+    # Hindsight answers anybody everything.
+    HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
+  extraEnv:
+    # The name its background tasks are claimed under. Unset it is the pod's name, new at every restart, and a task
+    # the old pod was working on stays parked under a name nobody has (Hindsight's installation docs). Here, not in
+    # env: the chart's worker pods inherit env and set this variable themselves.
+    - name: HINDSIGHT_API_WORKER_ID
+      value: hindsight-api
+    # the operator's Claude token (`claude setup-token`), to the API alone - the control plane never sees it
+    - name: HINDSIGHT_API_LLM_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: hindsight-llm
+          key: HINDSIGHT_API_LLM_API_KEY
+  # The embedder and the reranker run in the API pod; the volume keeps them over restarts. The image carries its own
+  # copies at this very path, which the volume hides: the first start fetches both again from huggingface.co.
+  persistence:
+    # off: the image carries its three models in /home/hindsight/.cache/huggingface/hub, and a volume mounted on
+    # /home/hindsight/.cache would hide them and make every first start download them again
+    modelCache:
+      enabled: false
+      size: 5Gi
+      storageClass: local-path
+
+# Off, the chart's default: the API runs its background tasks (extraction, consolidation) itself, in its one pod. Turned
+# on, the worker pods take the tasks over and need what the API has to run Claude Code - the same image and the token.
+worker:
+  enabled: false
+  image:
+    repository: git.pmon.dev/schnappy/hindsight-api
+    tag: TAG_FROM_PLATFORM_BUILD
+  extraEnv:
+    - name: HINDSIGHT_API_LLM_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: hindsight-llm
+          key: HINDSIGHT_API_LLM_API_KEY
+
+# The web page. Upstream's image, by tag and digest (the same digest at ghcr.io/vectorize-io/hindsight-control-plane).
+# Resources: the chart's own - requests 250m and 512Mi, limits 1 CPU and 2Gi.
+controlPlane:
+  enabled: true
+  image:
+    tag: "1.4.1@sha256:2916acd0ef1c4a66c5f90e7ea76427a004970a68c74f5f6cf1806b36141f3d06"
+
+# No Ingress and no route from the chart: the route is ours (resources/httproute.yaml), through the cluster's gateway.
+ingress:
+  enabled: false
+gatewayApi:
+  enabled: false
