@@ -1,0 +1,96 @@
+# agentmemory's pod: what it needs and no more, as each app of the namespace has its own (platform's schnappy chart).
+# NetworkPolicies add up, and today the namespace's own policy (cluster-config/schnappy-default-deny.yaml) already
+# admits all of this - any pod of the namespace to any other, the gateway's namespace in, port 443 out to anywhere: these
+# two say what agentmemory is for and hold when that policy is narrowed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: schnappy-production-agentmemory
+  namespace: schnappy-production
+  labels:
+    app.kubernetes.io/name: agentmemory
+    app.kubernetes.io/component: agentmemory
+    app.kubernetes.io/part-of: schnappy
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: agentmemory
+      app.kubernetes.io/component: agentmemory
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From the Istio gateway (schnappy-infra): memory.pmon.dev - the REST API and the viewer
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              gateway: "true"
+          podSelector:
+            matchLabels:
+              gateway.istio.io/managed: istio.io-gateway-controller
+      ports:
+        - protocol: TCP
+          port: 3111
+        - protocol: TCP
+          port: 3113
+  egress:
+    # DNS
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Its database: production's CloudNativePG cluster
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: schnappy-production-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    # HTTPS on the internet, no private address. A NetworkPolicy knows addresses, not names; the name it is for:
+    #   api.anthropic.com   every model call (the Agent SDK starts Claude Code, which sends it there with the
+    #                       operator's token), and Claude Code's own reports to Anthropic
+    # The embedder needs no host: embeddings are off (upstream's default - search is by keywords), and nothing is
+    # fetched at a start. EMBEDDING_PROVIDER=local would fetch Xenova/all-MiniLM-L6-v2 from huggingface.co and the
+    # hosts it hands a download to at the first search, which this rule would let through as it stands.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 443
+---
+# The database's side: agentmemory by name among the clients of production's PostgreSQL, beside the chart's own policy
+# for those pods (platform's schnappy-data, <release>-cnpg-postgres, which names monitor, admin, chat, chess and masi).
+# A policy of its own, which only adds to that one.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: schnappy-production-cnpg-postgres-agentmemory
+  namespace: schnappy-production
+  labels:
+    app.kubernetes.io/name: agentmemory
+    app.kubernetes.io/component: agentmemory
+    app.kubernetes.io/part-of: schnappy
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: schnappy-production-postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agentmemory
+              app.kubernetes.io/component: agentmemory
+      ports:
+        - protocol: TCP
+          port: 5432

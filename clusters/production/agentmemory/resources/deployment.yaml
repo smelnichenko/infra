@@ -1,0 +1,205 @@
+# agentmemory: one Node process with the REST API (3111: the data API under /agentmemory, the MCP server at
+# /agentmemory/mcp) and the viewer (3113, the web page). Our fork's image (git.pmon.dev/schnappy/agentmemory, built by
+# the fork's own .woodpecker/cd.yaml): no iii engine in it, the state in PostgreSQL.
+#
+# Its own service account, named as the mesh names its apps' (schnappy-production-<app>): the identity its sidecar
+# shows the database. It pulls our registry's image with the namespace's pull Secret
+# (cluster-config/forgejo-registry-secret.yaml).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: schnappy-production-agentmemory
+  namespace: schnappy-production
+  labels:
+    app.kubernetes.io/name: agentmemory
+    app.kubernetes.io/component: agentmemory
+    app.kubernetes.io/part-of: schnappy
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: schnappy-production-agentmemory
+  namespace: schnappy-production
+  labels:
+    app.kubernetes.io/name: agentmemory
+    app.kubernetes.io/component: agentmemory
+    app.kubernetes.io/part-of: schnappy
+spec:
+  # One pod, never two: the search indexes are in the process's memory and it takes the database for its own - a second
+  # process on the same database would answer from an index that misses what the first one wrote.
+  replicas: 1
+  # ...and so the old pod ends before the new one starts.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agentmemory
+      app.kubernetes.io/component: agentmemory
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agentmemory
+        app.kubernetes.io/component: agentmemory
+        app.kubernetes.io/part-of: schnappy
+    spec:
+      serviceAccountName: schnappy-production-agentmemory
+      # nothing in it asks the Kubernetes API (the sidecar has its own token)
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: forgejo-registry
+      # the image's own user (node, UID 1000)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agentmemory
+          # The tag is the short sha of the fork's commit on main that built it, the digest that build's.
+          image: git.pmon.dev/schnappy/agentmemory:TAG_FROM_FORK_BUILD
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            # run so by hand 2026-12-29, an Agent SDK call included: it writes under /data and /tmp alone
+            readOnlyRootFilesystem: true
+          ports:
+            - containerPort: 3111
+              name: http-rest
+            - containerPort: 3113
+              name: http-viewer
+          env:
+            # The state, in production's own PostgreSQL: the database and the role agentmemory
+            # (schnappy-production-data's postgres.databases), through the mesh like every app's - plain inside the
+            # pod, the sidecars' mTLS on the wire. The address names no user and no password: node-postgres takes them
+            # from PGUSER and PGPASSWORD, so a password with a character an address cannot hold still works.
+            - name: DATABASE_URL
+              value: postgres://schnappy-production-postgres-rw:5432/agentmemory
+            - name: PGUSER
+              valueFrom:
+                secretKeyRef:
+                  name: schnappy-production-postgres-agentmemory
+                  key: DB_USERNAME
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: schnappy-production-postgres-agentmemory
+                  key: DB_PASSWORD
+            # agentmemory's mode for a state store that is a server, not a local file. No Redis is involved: the name
+            # is upstream's, and all it does here is stop agentmemory reading and journalling beside a state file that
+            # does not exist (the fork's FORK.md, "The two state modes"). The image sets it too.
+            - name: AGENTMEMORY_STATE_BACKEND
+              value: redis
+            # Both listeners on every interface, for the Service: the image's own settings, said here because the
+            # route depends on them.
+            - name: III_REST_HOST
+              value: 0.0.0.0
+            - name: III_REST_PORT
+              value: "3111"
+            - name: III_VIEWER_PORT
+              value: "3113"
+            - name: AGENTMEMORY_VIEWER_HOST
+              value: 0.0.0.0
+            # Bound so, the viewer answers no Host but the ones listed and no API call without the bearer secret; the
+            # REST API lets a browser write from the origins listed (its own page's).
+            - name: VIEWER_ALLOWED_HOSTS
+              value: memory.pmon.dev
+            - name: VIEWER_ALLOWED_ORIGINS
+              value: https://memory.pmon.dev
+            # The bearer secret of the REST API, the MCP server and the viewer's API calls: without it every route
+            # but /agentmemory/livez answers 401. The agents' requests get it from toll on karabas.
+            - name: AGENTMEMORY_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: agentmemory-keys
+                  key: AGENTMEMORY_SECRET
+            # Its model work (session summaries, consolidation, reflection) on the operator's Claude subscription:
+            # the Claude Agent SDK starts the image's own `claude` (Claude Code, in the SDK's platform package) for
+            # every call, with the token of agentmemory-llm. The model by its full id: the provider's own default is
+            # claude-sonnet-5.
+            - name: AGENTMEMORY_LLM_PROVIDER
+              value: agent-sdk
+            - name: AGENTMEMORY_ALLOW_AGENT_SDK
+              value: "true"
+            - name: ANTHROPIC_MODEL
+              value: claude-opus-5-5
+            - name: CLAUDE_CODE_OAUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: agentmemory-llm
+                  key: CLAUDE_CODE_OAUTH_TOKEN
+          # /agentmemory/livez asks for no bearer and says the process serves HTTP; it does not ask the database. A
+          # start waits for the database and builds the search indexes from it, so its length grows with the store.
+          startupProbe:
+            httpGet:
+              path: /agentmemory/livez
+              port: http-rest
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /agentmemory/livez
+              port: http-rest
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /agentmemory/livez
+              port: http-rest
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          # Limits: upstream's own size for a hosted instance (deploy/fly/fly.toml: one shared CPU, 1 GB). Requests:
+          # measured 2026-12-29 on an empty store - 49 MiB at rest, 137 MiB at the peak of one Agent SDK call (a
+          # `claude` process beside the server); four such calls at once, in a container of their own, peaked at
+          # 288 MiB. The calls measured ended at Anthropic's refusal of a made-up token: none ran to an answer.
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # No volume that outlives the pod: /data holds nothing worth keeping here - the bearer secret comes from its
+        # Secret, the state is in PostgreSQL, and what is left is the process's pid file and Claude Code's own files
+        # of each model call (HOME is /data/home).
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: schnappy-production-agentmemory
+  namespace: schnappy-production
+  labels:
+    app.kubernetes.io/name: agentmemory
+    app.kubernetes.io/component: agentmemory
+    app.kubernetes.io/part-of: schnappy
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: agentmemory
+    app.kubernetes.io/component: agentmemory
+  ports:
+    - name: http-rest
+      port: 3111
+      targetPort: http-rest
+      protocol: TCP
+      appProtocol: http
+    - name: http-viewer
+      port: 3113
+      targetPort: http-viewer
+      protocol: TCP
+      appProtocol: http
