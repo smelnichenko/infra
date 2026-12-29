@@ -58,7 +58,7 @@ spec:
       containers:
         - name: agentmemory
           # The tag is the short sha of the fork's commit on main that built it, the digest that build's.
-          image: git.pmon.dev/schnappy/agentmemory:TAG_FROM_FORK_BUILD
+          image: git.pmon.dev/schnappy/agentmemory:1c7e43c@sha256:85a141b169873fa2b942f1d17dec0258803eb323a003aca8f52df8722a52f6ba
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
