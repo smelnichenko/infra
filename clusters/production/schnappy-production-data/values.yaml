@@ -19,6 +19,11 @@ postgres:
     - name: masi
       owner: masi
       extensions: [vector]
+    # agentmemory, the factory agents' long-term memory (agentmemory/resources/, ops plan 138): one table of its own
+    # making, no extension - so no CNPG Database for it, the role and the database are the init-users hook's, the
+    # password Vault's (<prefix>/postgres-agentmemory, ops' seed-vault-secrets.yml: there BEFORE this line is merged -
+    # the hook's pod does not start without the Secret made from it)
+    - name: agentmemory
   # 4 GiB since 2026-12-24 (the owner's decision): masi's house addresses are 23 GB (120.8 million rows) and 2 GiB held
   # too little of them - one statement that read Poland's 8.6 million rows by their ids took 664 s and read 44 GB
   sharedBuffers: 1GB
