@@ -40,7 +40,6 @@ steps:
         clusters/production/cluster-config
         clusters/production/argocd
         clusters/production/paca
-        clusters/production/hindsight
     backend_options:
       kubernetes:
         securityContext: { runAsNonRoot: true, runAsUser: 1000, runAsGroup: 1000 }
