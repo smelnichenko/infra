@@ -44,7 +44,7 @@ api:
   # short sha of the platform commit on main that built it.
   image:
     repository: git.pmon.dev/schnappy/hindsight-api
-    tag: TAG_FROM_PLATFORM_BUILD
+    tag: 7dbdafc
   # One pod at a time, never two: the old one ends before the new one starts. The model cache volume is ReadWriteOnce,
   # and two pods under one worker id (below) would each take the other's tasks for its own.
   strategy:
@@ -100,7 +100,7 @@ worker:
   enabled: false
   image:
     repository: git.pmon.dev/schnappy/hindsight-api
-    tag: TAG_FROM_PLATFORM_BUILD
+    tag: 7dbdafc
   extraEnv:
     - name: HINDSIGHT_API_LLM_API_KEY
       valueFrom:
