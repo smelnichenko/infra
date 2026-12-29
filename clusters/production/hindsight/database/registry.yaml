@@ -1,0 +1,42 @@
+# The API's image is our own build (git.pmon.dev/schnappy/hindsight-api, platform's hindsight-api/), and our registry
+# answers no pull without a login. The pull Secret, as every namespace that runs an image of ours has it
+# (cluster-config/forgejo-registry-secret.yaml):
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: forgejo-registry-es
+  namespace: hindsight
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: vault-backend
+    kind: ClusterSecretStore
+  target:
+    name: forgejo-registry
+    template:
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: |
+          {"auths":{"git.pmon.dev":{"username":"{{ .registry_user }}","password":"{{ .registry_token }}"}}}
+  data:
+    # image pulls as Forgejo's non-admin woodpecker-ci account, its pull-only token (read:package; ops setup-ci-bot.yml)
+    - secretKey: registry_user
+      remoteRef:
+        key: secret/data/schnappy/woodpecker-ci
+        property: registry_user
+    - secretKey: registry_token
+      remoteRef:
+        key: secret/data/schnappy/woodpecker-ci
+        property: pull_token
+---
+# Hindsight's chart has no imagePullSecrets value, and names a service account in its pods only when it makes one
+# itself (serviceAccount.create), which then carries no pull Secret either. So the chart makes none (values.yaml), its
+# pods run as the namespace's default service account, and that one carries the pull Secret: Kubernetes adds it to
+# every pod that names none. The database's pods have CloudNativePG's own service account and pull from ghcr.io.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: default
+  namespace: hindsight
+imagePullSecrets:
+  - name: forgejo-registry

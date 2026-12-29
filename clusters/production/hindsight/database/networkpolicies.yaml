@@ -1,0 +1,194 @@
+# Hindsight's namespace: nothing in or out but what each of its three kinds of pod needs. Here, in the wave before the
+# chart's, so that no pod of it ever runs without them.
+#
+# Default deny all ingress and egress
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hindsight-default-deny
+  namespace: hindsight
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    # Allow DNS for all pods
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# The API (and the chart's worker pods, off today: they do the same work on the same image): the data API under /v1
+# and the MCP server under /mcp, port 8888.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hindsight-api
+  namespace: hindsight
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [hindsight]
+      - key: app.kubernetes.io/component
+        operator: In
+        values: [api, worker]
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From the Istio gateway (schnappy-infra): hindsight.pmon.dev/v1 and /mcp
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              gateway: "true"
+          podSelector:
+            matchLabels:
+              gateway.istio.io/managed: istio.io-gateway-controller
+      ports:
+        - protocol: TCP
+          port: 8888
+    # From the control plane: every page of it reads the API
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hindsight
+              app.kubernetes.io/component: control-plane
+      ports:
+        - protocol: TCP
+          port: 8888
+  egress:
+    # Its database
+    - to:
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: hindsight-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    # HTTPS on the internet, no private address. A NetworkPolicy knows addresses, not names; the names it is for:
+    #   api.anthropic.com   every model call (the claude-code provider starts Claude Code, which sends it there with
+    #                       the operator's token), and Claude Code's own reports to Anthropic
+    #   huggingface.co      the embedder and the reranker, fetched into the model cache volume on the first start (the
+    #                       volume hides the copies in the image), with the hosts it hands a download to:
+    #                       cas-server.xethub.hf.co (its Xet store, which the image's huggingface_hub asks first) and
+    #                       us.aws.cdn.hf.co (a file's plain download), as read from its answers on 2026-12-29
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 443
+    # DNS
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# The control plane, the web page at hindsight.pmon.dev: port 3000. It reaches the API and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hindsight-control-plane
+  namespace: hindsight
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: hindsight
+      app.kubernetes.io/component: control-plane
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # From the Istio gateway (schnappy-infra)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              gateway: "true"
+          podSelector:
+            matchLabels:
+              gateway.istio.io/managed: istio.io-gateway-controller
+      ports:
+        - protocol: TCP
+          port: 3000
+  egress:
+    # To the API
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: hindsight
+              app.kubernetes.io/component: api
+      ports:
+        - protocol: TCP
+          port: 8888
+    # DNS
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# The database, as Woodpecker's (cluster-config/woodpecker-networkpolicies.yaml), without the backup store: under a
+# default deny its initdb job cannot reach the API server and the operator cannot reach the instance.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hindsight-postgres
+  namespace: hindsight
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/cluster: hindsight-postgres
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # The API (and the worker), and the instance talking to itself.
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [hindsight]
+              - key: app.kubernetes.io/component
+                operator: In
+                values: [api, worker]
+        - podSelector:
+            matchLabels:
+              cnpg.io/cluster: hindsight-postgres
+      ports:
+        - protocol: TCP
+          port: 5432
+    # The operator, on the instance manager's port and the database's.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+      ports:
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+          port: 8000
+  egress:
+    # Kubernetes API: initdb, and the operator's own instance manager.
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+    # DNS
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

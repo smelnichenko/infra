@@ -47,6 +47,9 @@ gatewayLanOnly:
     - hubble.pmon.dev
     - reports.pmon.dev
     - runbooks.pmon.dev
+    # Hindsight, the factory agents' memory (hindsight/values.yaml): it has logins of its own (the API's bearer key, the
+    # control plane's access key), and is still for the LAN alone - its clients are toll on karabas and the operator
+    - hindsight.pmon.dev
   # masi's MCP endpoint, LAN-only for now (decided 2026-12-02): its tools are not reachable from outside the home
   # network, a copied token included. Its prefix covers every form masi serves - Istio decodes a letter's %-escape,
   # resolves ./ and ../ and merges doubled slashes (istiod's pathNormalization MERGE_SLASHES) before matching; masi's
@@ -78,3 +81,6 @@ jwt:
     # Paca does its own login (password, and Keycloak through its SSO; its bridge with a token of its own), so the
     # gateway must not also enforce a Bearer JWT on its host - same as grafana/logs.
     - paca.pmon.dev
+    # Hindsight's API takes a bearer key of its own, which is no token of Keycloak's: enforced here, every request of
+    # the agents would end at the gateway with 401.
+    - hindsight.pmon.dev
