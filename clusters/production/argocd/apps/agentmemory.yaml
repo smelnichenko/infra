@@ -1,6 +1,6 @@
 # agentmemory, the long-term memory of the software factory's agents: our fork
 # (git.pmon.dev/schnappy/agentmemory: agentmemory without the iii engine, one Node process, its state in PostgreSQL).
-# The Builder and the Reviewer (agent-box's containers on karabas) reach its MCP server at
+# The factory's boxes reach its MCP server at
 # memory.pmon.dev/agentmemory/mcp and their Claude Code hooks send each session to it; people look into it through its
 # viewer at memory.pmon.dev. The LAN only.
 #
@@ -9,9 +9,9 @@
 # postgres.databases), and every client of that cluster is a pod of that namespace in the mesh, known to the database
 # by its service account. Plain manifests (agentmemory/resources/): there is no chart.
 #
-# Sync wave -1: before wave 0, where the root application itself is - an application in root's own wave or after it is
-# never reached while root waits on its own health. No CreateNamespace: the namespace is cluster-config's, with the
-# mesh's label - made here first it would have none, and the pod no sidecar.
+# Sync wave 5: after Istio (its AuthorizationPolicy), cluster-config (its namespace) and schnappy-data-envs (its
+# database). No CreateNamespace: the namespace is cluster-config's, with the mesh's label - made here first it would
+# have none, and the pod no sidecar.
 #
 # Made once by hand, not in git (agentmemory/agentmemory-once.sh): the Secrets agentmemory-llm and agentmemory-keys.
 apiVersion: argoproj.io/v1alpha1
@@ -20,7 +20,7 @@ metadata:
   name: agentmemory
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "-1"
+    argocd.argoproj.io/sync-wave: "5"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
