@@ -24,21 +24,16 @@ sonarqube:
   resources:
     requests: { cpu: 100m, memory: 2Gi }
     limits: { cpu: 2000m, memory: 6Gi }
-  # SonarQube's database: its own CNPG cluster, backed up to the Pi store under its own name (the operator's decision,
-  # 2026-11-17). Its data came from the plain StatefulSet SonarQube ran on until 2026-11-18 (imported once, every count
-  # equal); that StatefulSet left the chart and the cluster on 2026-12-03 (platform #107) - only a recovery from this
-  # cluster's own backups re-creates the data. The values only the chart before #107 read (postgresStorage/Resources/
-  # Replicas, cnpg.enabled/import, database) are gone from here: a revert of #107 reverts their removal first, else the
-  # old chart's defaults (postgresReplicas 1, cnpg.enabled false, database statefulset) start the StatefulSet again,
-  # point SonarQube at it and stop rendering the CNPG cluster
+  # SonarQube's database: its own CNPG cluster, backed up to the Pi store under its own name - only a recovery from
+  # this cluster's own backups re-creates the data
   cnpg:
     storage:
       size: 5Gi
       storageClass: local-path
     backup: true
     backupEndpoint: http://192.168.11.5:9000
-    # PostgreSQL 19 with the other clusters (the operator's call, 2026-12-12 - SonarQube's requirements list 15 to 18),
-    # archived under its own name (pg_upgrade restarts the timeline; -pg18 stays)
+    # PostgreSQL 19 with the other clusters (SonarQube's requirements list 15 to 18), archived under its own name
+    # (pg_upgrade restarts the timeline; the earlier major's archive stays)
     imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:9bcb0686d78d4e9cd31e704c30356364d705233284e88c30f219460edf2257bf
     backupServerName: schnappy-sonarqube-pg19
   setup:
@@ -46,22 +41,22 @@ sonarqube:
     projects:
       - key: schnappy-monitor
         name: Schnappy Monitor
-      # pull requests analyse here, as masi's do (2026-11-16)
+      # pull requests analyse here, as masi's do
       - key: schnappy-monitor-pr
         name: Schnappy Monitor (pull requests)
       - key: schnappy-admin
         name: Schnappy Admin
-      # pull requests analyse here, as masi's do (2026-11-16)
+      # pull requests analyse here, as masi's do
       - key: schnappy-admin-pr
         name: Schnappy Admin (pull requests)
       - key: schnappy-chat
         name: Schnappy Chat
-      # pull requests analyse here, as masi's do (2026-11-16)
+      # pull requests analyse here, as masi's do
       - key: schnappy-chat-pr
         name: Schnappy Chat (pull requests)
       - key: schnappy-chess
         name: Schnappy Chess
-      # pull requests analyse here, as masi's do (2026-11-16)
+      # pull requests analyse here, as masi's do
       - key: schnappy-chess-pr
         name: Schnappy Chess (pull requests)
       - key: schnappy-masi
@@ -77,17 +72,17 @@ sonarqube:
       - key: schnappy-site
         name: Schnappy Site
         gate: Frontend
-      # pull requests analyse here, as masi's do (2026-11-16)
+      # pull requests analyse here, as masi's do
       - key: schnappy-site-pr
         name: Schnappy Site (pull requests)
         gate: Frontend
       - key: schnappy-platform
         name: Schnappy Platform
-      # pull requests analyse here, as masi's do (2026-11-16)
+      # pull requests analyse here, as masi's do
       - key: schnappy-platform-pr
         name: Schnappy Platform (pull requests)
       - key: schnappy-ops
         name: Schnappy Ops
-      # pull requests analyse here, as masi's do (2026-11-16)
+      # pull requests analyse here, as masi's do
       - key: schnappy-ops-pr
         name: Schnappy Ops (pull requests)

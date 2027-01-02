@@ -7,7 +7,7 @@ networkPolicies:
 
 postgres:
   enabled: false
-  # the CNPG cluster's instance (cnpg.enabled below) takes these; half the chart's 100m default since 2026-10-01
+  # the CNPG cluster's instance (cnpg.enabled below) takes these; half the chart's 100m default
   resources:
     requests: { memory: "512Mi", cpu: "50m" }
     limits: { memory: "2Gi", cpu: "1000m" }
@@ -39,8 +39,8 @@ kafka:
     hours: 24
     bytes: "2147483648"
   storage:
-    # the broker's volume as it is: data-schnappy-test-kafka-0 was made at 10Gi on 2026-04-09, before this said 2Gi -
-    # local-path resizes nothing (a volume never shrinks), so 2Gi only kept Strimzi's PvcResizingWarning on the Kafka
+    # the broker's volume as it is: data-schnappy-test-kafka-0 is 10Gi and local-path resizes nothing (a volume never
+    # shrinks) - a smaller size here only keeps Strimzi's PvcResizingWarning on the Kafka
     size: 10Gi
     storageClass: local-path
 
@@ -49,10 +49,9 @@ scylla:
   # the schema Job's cqlsh, the cluster's own version
   image: scylladb/scylla:2026.4.2
   # ScyllaDB sizes itself to its memory limit (one shard here, --smp=1): under Seastar's reserve (1.5 GiB) plus 500 MB
-  # it takes a flat 500 MB (its log's max_repair_memory, 10 % of a shard: 49.9 MB on 2026-10-14) - at 512Mi that left
-  # 36 MiB outside the shard; 1 GiB leaves ~500 MiB. Its request the same - the memory it plans with is then the memory
-  # it is promised (with the request under the limit a pressed node takes it back as an OOM kill). The test namespace's
-  # quota (16Gi of requests, 48Gi of limits; 5.2Gi and 23.6Gi used on 2026-10-14) holds it
+  # it takes a flat 500 MB - at 512Mi that leaves 36 MiB outside the shard; 1 GiB leaves ~500 MiB. Its request the
+  # same - the memory it plans with is then the memory it is promised (with the request under the limit a pressed node
+  # takes it back as an OOM kill). The test namespace's quota (16Gi of requests, 48Gi of limits) holds it
   resources:
     requests: { cpu: 100m, memory: 1Gi }
     limits: { cpu: 1000m, memory: 1Gi }

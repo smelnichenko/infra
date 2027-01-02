@@ -19,13 +19,13 @@ postgres:
     - name: masi
       owner: masi
       extensions: [vector]
-    # agentmemory, the factory agents' long-term memory (agentmemory/resources/, ops plan 138): one table of its own
-    # making, no extension - so no CNPG Database for it, the role and the database are the init-users hook's, the
-    # password Vault's (<prefix>/postgres-agentmemory, ops' seed-vault-secrets.yml: there BEFORE this line is merged -
-    # the hook's pod does not start without the Secret made from it)
+    # agentmemory, the factory agents' long-term memory (agentmemory/resources/): one table of its own making, no
+    # extension - so no CNPG Database for it, the role and the database are the init-users hook's, the password
+    # Vault's (<prefix>/postgres-agentmemory, ops' seed-vault-secrets.yml - the hook's pod does not start without the
+    # Secret made from it)
     - name: agentmemory
-  # 4 GiB since 2026-12-24 (the owner's decision): masi's house addresses are 23 GB (120.8 million rows) and 2 GiB held
-  # too little of them - one statement that read Poland's 8.6 million rows by their ids took 664 s and read 44 GB
+  # a 4 GiB memory limit (below): masi's house addresses are 23 GB (120.8 million rows) and 2 GiB holds too little of
+  # them
   sharedBuffers: 1GB
   effectiveCacheSize: 3GB
   workMem: 32MB
@@ -36,8 +36,7 @@ postgres:
   effectiveIoConcurrency: 200
   randomPageCost: "1.1"
   # per-statement statistics (pg_stat_statements in every database) and the CNPG exporter's metrics merged into what
-  # Prometheus scrapes: rehearsed on this Cluster in Vagrant 2026-11-11 (ops test:cnpg-stats: 12.1 s longest write gap;
-  # one instance kept its old sidecar config until a rolling restart of the Cluster - restartedAt - recreated it)
+  # Prometheus scrapes (ops' test:cnpg-stats rehearses it in Vagrant)
   statStatements: true
   exporterMetrics: true
   storage:
@@ -111,20 +110,18 @@ scylla:
     storageClass: local-path
   # the operator runs one shard per core of the CPU limit (--smp) and ScyllaDB sizes itself to the memory limit less
   # Seastar's reserve - by default max(1.5 GiB, 7 %): 2 GiB would leave two shards 256 MiB each. With the reserve at
-  # 512M (scyllaOperator.scyllaArgs) the two shards get ~768 MiB each (4 shards of ~600 MB on 4Gi until 2026-10 - each
-  # shard's max_repair_memory, 10 % of it, in ScyllaDB's log). The memory request the same as the limit - the memory it
-  # plans with is promised (with the request under the limit a pressed node takes it back as an OOM kill). The first
-  # restart on two shards reshards the data
+  # 512M (scyllaOperator.scyllaArgs) the two shards get ~768 MiB each. The memory request the same as the limit - the
+  # memory it plans with is promised (with the request under the limit a pressed node takes it back as an OOM kill)
   resources:
     requests: { cpu: 100m, memory: 2Gi, ephemeral-storage: 256Mi }
     limits: { cpu: 2000m, memory: 2Gi, ephemeral-storage: 1Gi }
 
 # OpenSearch for matching addresses across sources (masi's places): one node; its index is built again from Postgres,
-# so its volume holds nothing that cannot be made again. The operator's yes, 2026-11-12, after the Vagrant rehearsal
+# so its volume holds nothing that cannot be made again.
 opensearch:
   enabled: true
-  # production's own: a store that cannot go back, its digest moved by the chart default unseen in this repo's diff
-  # (the wave-patches review, 2026-11-29)
+  # production's own, not the chart's default: a store that cannot go back, so a change of its image shows in this
+  # repo's diff
   image: opensearchproject/opensearch:3.10.1@sha256:e4376b22e50c281676aba06a35eefcb28c6481d956ac751c71f2a4551eb4a108
   storage:
     size: 10Gi
@@ -141,10 +138,6 @@ scyllaOperator:
   # Seastar's reserve outside the shards (see scylla.resources)
   scyllaArgs: "--reserve-memory 512M"
   backupEndpoint: http://192.168.11.5:9000
-  # Legacy `backups[]` removed — superseded by scyllaManager.backup
-  # (which uses the ScyllaDBManagerTask CRD). Both blocks were active
-  # at once and emitted duplicate daily-backup tasks pointing at
-  # different buckets, both nonexistent in the backup store.
   scyllaManager:
     enabled: true
     backup:
@@ -172,8 +165,7 @@ strimzi:
     enabled: true
     endpoint: http://192.168.11.5:9000
     storeIps: [192.168.11.4, 192.168.11.5, 192.168.11.6]
-    # production's own, as the other images here: the chart default moved it unseen in this repo's diff (the
-    # wave-patches review, 2026-11-29)
+    # production's own, as the other images here, not the chart's default: a change of it shows in this repo's diff
     rcloneImage: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
 
 cnpg:
@@ -185,7 +177,7 @@ cnpg:
   backup: true
   backupEndpoint: http://192.168.11.5:9000
   # each major archives under its own name: pg_upgrade starts the new one at timeline 1, and the old history stays where
-  # it is - the way back recovers from it (-pg18: PostgreSQL 18's, to 2026-12-12)
+  # it is - the way back recovers from it
   backupServerName: schnappy-production-postgres-pg19
   # a disaster recovery (recovery: true) reads PostgreSQL 19's archive - without this it reads the cluster's own name,
   # 17's. The recovered cluster then needs a new backupServerName: CNPG archives only into an empty one

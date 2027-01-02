@@ -1,7 +1,7 @@
 #!/bin/sh
-# Each environment's mesh exceptions as platform's schnappy-mesh needs them (plan 123): the observability stack's
+# Each environment's mesh exceptions as platform's schnappy-mesh needs them: the observability stack's
 # PeerAuthentication exceptions (Alertmanager 9093, s3gw 9000 - plaintext from the sidecar-less Prometheus, Mimir and
-# Tempo) on in schnappy-infra, where that stack runs - dropped there, alerts go silent (2026-04-20) - and said off in
+# Tempo) on in schnappy-infra, where that stack runs - dropped there, alerts go silent - and said off in
 # production and test; CNPG's 8000 exception off in schnappy-infra (its CNPG clusters run without a sidecar), on where
 # the CNPG cluster carries one. The chart's defaults are both on: a key left out is "on". Read by indentation (this
 # image has no Python), the peerAuthentication block's own keys only.

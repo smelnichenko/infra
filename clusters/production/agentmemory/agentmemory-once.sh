@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # agentmemory-once.sh - the Secrets agentmemory's Deployment reads, made once in namespace schnappy-production. Their
 # values go to kubectl on stdin and are printed nowhere: not on the screen, not in a variable of this script, not in a
-# command line. Run before the agentmemory application is merged: its pod waits for them.
+# command line. Run before the agentmemory application syncs: its pod waits for them.
 #
 #   agentmemory-llm    CLAUDE_CODE_OAUTH_TOKEN: the operator's Claude token (`claude setup-token`), read from this
 #                      script's stdin - its first line

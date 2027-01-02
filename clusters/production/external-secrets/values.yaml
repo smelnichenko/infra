@@ -1,9 +1,8 @@
 priorityClassName: infra-critical
 # The chart's CRDs, applied by Argo CD (server-side: they are too large for a client-side apply's annotation).
-# Off until 2026-10, the CRDs were whatever the first Helm install (2026-04-05) left and were never upgraded.
 installCRDs: true
 crds:
-  # Argo CD never deletes them: a revert of this change, an app deleted or a prune would delete every ExternalSecret
+  # Argo CD never deletes them: installCRDs set to false, an app deleted or a prune would delete every ExternalSecret
   # and SecretStore with its CRD, and the Secrets they own with them
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false

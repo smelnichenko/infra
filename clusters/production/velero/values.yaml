@@ -1,4 +1,4 @@
-# Velero's newest patch release; chart 12.2.5 ships v1.18.2. Drop this when the chart's default catches up.
+# Velero's newest patch release, ahead of the chart's default. Drop this when the chart's default catches up.
 image:
   tag: v1.18.4
 initContainers:
@@ -34,18 +34,15 @@ configuration:
 deployNodeAgent: true
 snapshotsEnabled: false
 # Velero holds manifests only, and reads no volume: production's PVs are all local-path hostPath, which its file-system
-# backup never copies (121 of 121 volume backups of 2026-11-13 were emptyDirs - Istio's sockets and certs, tmp).
-# Reading a pod's emptyDirs failed whole backups: a pod replaced while they were read - masi rolled out at 02:01 UTC
-# 2026-11-13, one minute into the daily run, and its two old pods' 12 emptyDirs made it PartiallyFailed
-# (VeleroDailyBackupMissing). Pods are left out of both schedules: the volume backup runs only for a pod item, so none
-# runs and no kopia repository is opened. A PVC is still backed up, with its PV object.
+# backup never copies. Reading a pod's emptyDirs fails a whole backup when the pod is replaced while they are read (a
+# rollout during the run makes it PartiallyFailed - VeleroDailyBackupMissing). Pods are left out of both schedules: the
+# volume backup runs only for a pod item, so none runs and no kopia repository is opened. A PVC is still backed up,
+# with its PV object.
 # Data: backed up by its own store - Postgres (CNPG's base backups and WAL to the Pi store), ScyllaDB (Scylla
-# Manager), the Pis' tier-0 backup; by none - Kafka, ClickHouse, Grafana, Alertmanager, Mimir and Tempo (s3gw),
-# OpenSearch (rebuilt from Postgres), Valkey (a cache), woodpecker's Postgres (a CNPG cluster without a backup) - a
-# loss as before this change: Velero never held their volumes.
+# Manager), Kafka and ClickHouse (their daily dumps to the Pi store), the Pis' tier-0 backup; by none - Alertmanager,
+# Mimir and Tempo (s3gw), OpenSearch (rebuilt from Postgres), Valkey (a cache).
 # On a restore: the pods come back from their controllers (Deployments, StatefulSets, Jobs, CNPG's Clusters, Strimzi's
-# pod sets - production runs no bare pod, 2026-11-13), every data volume fresh and empty - each store's data from its
-# own backup.
+# pod sets - production runs no bare pod), every data volume fresh and empty - each store's data from its own backup.
 schedules:
   schnappy-daily:
     disabled: false
@@ -67,7 +64,7 @@ schedules:
       includedNamespaces:
         - "*"
       # Velero's own namespace (no PVC: Argo and Velero recreate everything there); CI's (its pipelines' namespaces
-      # and pods made and removed while a backup runs; its server's Postgres has no backup anywhere, see Data above);
+      # and pods made and removed while a backup runs; its server's Postgres has its own backup, see Data above);
       # the preview environments' (each pull request's own, recreated from it)
       excludedNamespaces:
         - velero
@@ -75,7 +72,7 @@ schedules:
         - "schnappy-pr-*"
       # and the cluster's own resources: with any namespace excluded Velero leaves cluster-scoped kinds out unless
       # asked (ClusterRoles and their bindings, StorageClasses, webhooks, ClusterIssuers, cluster-wide network
-      # policies, PriorityClasses) - the weekly held none of them since its first exclusion (2026-10-11)
+      # policies, PriorityClasses)
       includeClusterResources: true
       excludedResources:
         - pods

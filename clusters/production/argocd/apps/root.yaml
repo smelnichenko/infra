@@ -23,9 +23,8 @@ spec:
         # apiserver-defaulted on directory sources; not in git
         - .spec.source.directory.jsonnet
       # No managedFieldsManagers here: every spec field the root itself applies is
-      # owned by argocd-controller, so ignoring that manager made the root blind to
-      # ALL child Application changes (woodpecker sat on chart 3.6.4 for months
-      # while git said 3.6.5, and the root's own prune:false never applied).
+      # owned by argocd-controller, so ignoring that manager makes the root blind to
+      # all child Application changes.
   syncPolicy:
     automated:
       selfHeal: true
@@ -40,7 +39,7 @@ spec:
       - RespectIgnoreDifferences=true
     # Retries with a capped back-off, not Argo CD's default (5): on a cold start the first wave's operators are
     # Degraded for a while, each wave's health wait fails, and after 5 the later waves are never created - auto-sync
-    # does not retry that revision (Vagrant 2026-10-04: 14 apps of the copy's 23, a fresh install's state).
+    # does not retry that revision.
     retry:
       limit: 20
       backoff:

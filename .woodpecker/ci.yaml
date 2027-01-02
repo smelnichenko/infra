@@ -6,11 +6,9 @@
 # (the class of typo that would otherwise silently widen a NetworkPolicy).
 # Helm values files carry no kind and are skipped by kubeconform.
 
-# Every PUSH runs it, a branch's and main's; no pull request does (2026-11-24). A change is built on its
-# branch (a change of ours on its way, a Renovate unit) and its pull request opened to merge a head already
-# green - one run per push, never two on the same sha (pull_request beside push ran both). A red branch
-# shows on its commit and pages nobody: WoodpeckerBuildFailed counts failed pipelines on main alone, and a
-# branch push's pipeline carries its own branch (a pull request's carried main, so every red PR paged).
+# Every push runs it, a branch's and main's; no pull request does: one run per push, never two on the same
+# sha. A red branch shows on its commit and pages nobody: WoodpeckerBuildFailed counts failed pipelines on
+# main alone, and a branch push's pipeline carries its own branch (a pull request's carries main).
 # Main's own pushes run it too - the merge commit (two branches each green apart can still break main
 # together) and CD's app promotions: Argo applies main to the live cluster, so what lands is checked here.
 when:

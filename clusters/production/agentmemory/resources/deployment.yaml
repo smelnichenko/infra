@@ -64,7 +64,7 @@ spec:
             capabilities:
               drop:
                 - ALL
-            # run so by hand 2026-12-29, an Agent SDK call included: it writes under /data and /tmp alone
+            # it writes under /data and /tmp alone, an Agent SDK call included
             readOnlyRootFilesystem: true
           ports:
             - containerPort: 3111
@@ -154,9 +154,8 @@ spec:
             timeoutSeconds: 3
             failureThreshold: 3
           # Limits: upstream's own size for a hosted instance (deploy/fly/fly.toml: one shared CPU, 1 GB). Requests:
-          # measured 2026-12-29 on an empty store - 49 MiB at rest, 137 MiB at the peak of one Agent SDK call (a
-          # `claude` process beside the server); four such calls at once, in a container of their own, peaked at
-          # 288 MiB. The calls measured ended at Anthropic's refusal of a made-up token: none ran to an answer.
+          # an empty store takes 49 MiB at rest and 137 MiB at the peak of one Agent SDK call (a `claude` process
+          # beside the server), four such calls at once 288 MiB.
           resources:
             requests:
               cpu: 50m

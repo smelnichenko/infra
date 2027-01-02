@@ -3,8 +3,7 @@
 # manifest, in its image (.woodpecker/ci.yaml's etcd-backup-upload step; this checks the two images are the same), with a
 # real rclone against a local remote standing in for the Pis' store:
 #   passes  the snapshot uploaded, a 10-day-old backup pruned, a 1-day-old one kept
-#   fails   a backup the prune cannot delete: the Job fails (exit 1, said) - after the snapshot is uploaded. `|| true` hid
-#           it, so a bucket that stopped pruning grew unseen (the wave-patches review, 2026-11-28)
+#   fails   a backup the prune cannot delete: the Job fails (exit 1, said) - after the snapshot is uploaded
 #
 #   docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo:ro" -w /repo \
 #     --entrypoint sh <the upload container's image> tests/etcd-backup-upload/run.sh
@@ -30,7 +29,7 @@ if [ -n "${CI_STEP_IMAGE_CHECK:-}" ] && [ "$CI_STEP_IMAGE_CHECK" != "$want" ]; t
   echo "FAIL the CI step's image ($CI_STEP_IMAGE_CHECK) is not the upload container's ($want)"; fails=$((fails + 1))
 fi
 # every rclone the manifest runs is the upload container's image: its chmod init container runs rclone's image too, and
-# one moved alone would run a version this never ran (the wave-patches review, 2026-11-29)
+# one moved alone would run a version this never ran
 rclones=$(awk '/^ +image: rclone\/rclone:/ { print $2 }' "$M" | sort -u)
 if [ "$rclones" != "$want" ] || [ "$(grep -c '^ *image: rclone/rclone:' "$M")" -lt 2 ]; then
   echo "FAIL the manifest's rclone images are not each the upload container's ($want): $(echo $rclones)"; fails=$((fails + 1))

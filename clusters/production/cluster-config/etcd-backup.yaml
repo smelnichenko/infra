@@ -1,16 +1,11 @@
-# Hourly etcd snapshot → the Pi backup store (off-node DR backup).
-#
-# Gap this closes: etcd on `ten` had only the in-tree static-pod auto-snapshots on
-# the same NVMe as live etcd — a single point of failure, and the only off-node copy
-# of cluster state. (Plan 071-A proposed this and was never built.)
+# Hourly etcd snapshot → the Pi backup store (off-node DR backup): a copy of cluster state
+# off the NVMe live etcd is on.
 #
 # Design: a kube-system CronJob (GitOps, reuses ESO/Vault — no host binaries or
 # cred files on `ten`). Two etcd-image initContainers take + verify the snapshot
 # (the etcd image has no shell, so each is a single etcdctl invocation), then an rclone
 # container uploads it to the Pi backup store's `etcd-backups` bucket with a timestamped name
-# and prunes >7d. (rclone, not MinIO's mc: MinIO withdrew the mc images on 2026-09-24 —
-# quay.io/minio/mc 401, docker.io/minio/mc gone — and the store is versitygw anyway.)
-# hostNetwork is used to reach etcd on 127.0.0.1:2379; the snapshot
+# and prunes >7d. hostNetwork is used to reach etcd on 127.0.0.1:2379; the snapshot
 # container runs as root only to read the root-owned etcd server key (read-only).
 #
 # Restore (manual, host-level): copy the .db to `ten`, `etcdctl snapshot restore`,
@@ -68,16 +63,16 @@ spec:
         metadata:
           labels:
             app: etcd-backup
-            # out of Velero's backups: a run ending while the weekly backup reads its emptyDirs made that backup
-            # PartiallyFailed (2026-09-20, 2026-10-04); the pod holds nothing to restore
+            # out of Velero's backups: a run ending while the weekly backup reads its emptyDirs makes that backup
+            # PartiallyFailed; the pod holds nothing to restore
             velero.io/exclude-from-backup: "true"
         spec:
           restartPolicy: Never
           hostNetwork: true         # reach etcd on 127.0.0.1:2379
           serviceAccountName: etcd-backup
           automountServiceAccountToken: false
-          # Single node today; tolerate the control-plane taint so this still lands
-          # on the etcd node if the cluster ever grows / gets tainted.
+          # Single node; tolerate the control-plane taint so this still lands
+          # on the etcd node if the cluster grows / gets tainted.
           tolerations:
             - key: node-role.kubernetes.io/control-plane
               operator: Exists
@@ -129,7 +124,7 @@ spec:
                 - { name: backup, mountPath: /backup }
             - name: verify
               image: registry.k8s.io/etcd:3.6.18-0
-              # snapshot status/restore moved from etcdctl to etcdutl in etcd 3.5+.
+              # snapshot status is etcdutl's command, not etcdctl's.
               command: ["etcdutl"]
               args: ["snapshot", "status", "/backup/etcd.db", "-w", "table"]
               securityContext:

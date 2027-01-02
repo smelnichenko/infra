@@ -32,7 +32,6 @@ PY
 echo "paca-secrets and paca-rustfs made"
 
 # CloudNativePG leaves PUBLIC without CONNECT on the database it makes; Paca's plugins log in as migration roles Paca
-# makes itself, which then cannot connect ("permission denied for database", com.paca.gitea's install, 2026-12-28).
-# PostgreSQL's default, given back:
+# makes itself, which then cannot connect ("permission denied for database"). PostgreSQL's default, given back:
 kubectl -n "$ns" exec paca-postgres-1 -c postgres -- psql -U postgres -d paca --set=ON_ERROR_STOP=1 --quiet \
   -c "GRANT CONNECT ON DATABASE paca TO PUBLIC"

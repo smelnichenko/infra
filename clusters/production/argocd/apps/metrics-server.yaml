@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://kubernetes-sigs.github.io/metrics-server
     chart: metrics-server
-    # pinned: "*" moved with every new chart release, unreviewed - mid-rollout too
+    # pinned: "*" moves with every new chart release, unreviewed - mid-rollout too
     targetRevision: 3.14.0
     helm:
       values: |

@@ -32,13 +32,13 @@ spec:
       # which contains exactly the chart-rendered fields. Apiserver
       # defaults (probe defaults, dnsPolicy, strategy.type, etc.) are
       # not in that annotation, so they're not compared and don't show
-      # as drift. SSA was tried but caused perpetual OutOfSync because
-      # it claims fieldsV1 ownership broadly.
+      # as drift. SSA causes perpetual OutOfSync: it claims fieldsV1
+      # ownership broadly.
       - RespectIgnoreDifferences=true
   ignoreDifferences:
     # istiod writes its webhooks' CA bundle and failure policy at runtime (Ignore until it serves, then Fail): those
     # alone ignored - a chart's change to a webhook's rules, clientConfig, matchPolicy or sideEffects is applied and
-    # shown (the istio-1.32 review, 2026-11-29: /webhooks whole hid every one, RespectIgnoreDifferences kept it unapplied)
+    # shown (/webhooks ignored whole hides every one, and RespectIgnoreDifferences keeps it unapplied)
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration
       jqPathExpressions:

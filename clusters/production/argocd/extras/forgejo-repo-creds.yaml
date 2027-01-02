@@ -1,7 +1,6 @@
 # Argo CD's repository credentials for Forgejo (repo-creds https://git.pmon.dev) - the non-admin argocd-reader account
 # and its read:repository token (ops setup-argocd-reader.yml: code read on what the Applications clone, pull requests
-# read on what the PR generator lists), from Vault argocd/forgejo-readonly. It held forgejo_admin and a token minted on
-# the admin (read on every repository).
+# read on what the PR generator lists), from Vault argocd/forgejo-readonly.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

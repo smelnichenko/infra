@@ -83,8 +83,7 @@ case_ "karabas's copy missing" 1 "$F" "$F" 0 "karabas-copy's last-success missin
 case_ "  the Pis named apart from it" 1 "$(at -219600)" "$F" 0 "FAILED: pi1 karabas-copy" none
 # the real rclone of the image, no stub on PATH: a local remote named pi (RCLONE_CONFIG_PI_TYPE=local - the CronJob's is
 # the Pi store) seeded with each Pi's files - the script works with the binary it ships with, not only with the stub's
-# answers (the wave-patches review, 2026-11-28: the stub would pass with rclone gone from the image, and the copy skips
-# this CronJob)
+# answers (the stub would pass with rclone gone from the image, and the copy skips this CronJob)
 real_() { # name, want, pi1's last-success ("" - none), pi2's, [output must contain]
   rm -rf "$W/real"; mkdir -p "$W/real/restore-checks/pi1" "$W/real/restore-checks/pi2" "$W/real/restore-checks/karabas-copy"
   at -3600 > "$W/real/restore-checks/karabas-copy/last-success"

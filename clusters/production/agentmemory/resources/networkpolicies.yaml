@@ -1,5 +1,5 @@
 # agentmemory's pod: what it needs and no more, as each app of the namespace has its own (platform's schnappy chart).
-# NetworkPolicies add up, and today the namespace's own policy (cluster-config/schnappy-default-deny.yaml) already
+# NetworkPolicies add up, and the namespace's own policy (cluster-config/schnappy-default-deny.yaml) already
 # admits all of this - any pod of the namespace to any other, the gateway's namespace in, port 443 out to anywhere: these
 # two say what agentmemory is for and hold when that policy is narrowed.
 apiVersion: networking.k8s.io/v1

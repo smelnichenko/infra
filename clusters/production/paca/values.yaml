@@ -1,4 +1,4 @@
-# Paca 0.24.0 Helm values - the board of the software factory (ops plan 138), on trial: its people's side here, its
+# Paca's Helm values - the board of the software factory, on trial: its people's side here, its
 # agents' side (`paca agent bridge`, connecting out to this page) in agent-box's container on karabas.
 #
 # Driven by the paca Argo Application (clusters/production/argocd/apps/paca.yaml): the upstream OCI chart fed by this

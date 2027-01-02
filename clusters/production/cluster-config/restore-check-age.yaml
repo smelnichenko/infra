@@ -10,7 +10,7 @@
 # karabas's second copy of the store (ops setup-karabas-backup-copy.yml, nightly at 06:30 UTC, up to three tries 20 min
 # apart) writes `restore-checks/karabas-copy/last-success` the same way: older than 36 h - a missed night - fails here too.
 #
-# Lands after ops' deploy:pi-backups and deploy:pi-restore-check, once both Pis have a last-success: before, it
+# Needs ops' deploy:pi-backups and deploy:pi-restore-check, and a last-success from both Pis: without them it
 # fails every run.
 #
 # The store's key is the etcd job's (etcd-backup-store: the store's one root key, secret/schnappy/velero).

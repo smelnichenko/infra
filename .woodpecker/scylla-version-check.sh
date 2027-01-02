@@ -1,8 +1,8 @@
 #!/bin/sh
 # ScyllaDB's version, said twice in each data environment's values: scyllaOperator.version (the ScyllaCluster's - the
-# version the cluster runs) and scylla.image (the schema Job's cqlsh, the cluster's own version). Renovate moved the image
-# alone - the version had no annotation - so a "ScyllaDB release line" unit changed no ScyllaDB (2026-11-17's review).
-# Both read here: equal, and the version annotated for Renovate (the same depName as the image), so one unit moves both.
+# version the cluster runs) and scylla.image (the schema Job's cqlsh, the cluster's own version). Both read here: equal,
+# and the version annotated for Renovate (the same depName as the image), so one unit moves both - without the
+# annotation Renovate moves the image alone and the cluster's version stays.
 set -eu
 fail() { echo "scylla version check: FAIL: $*" >&2; exit 1; }
 # image <file>: scylla.image's tag; version <file>: scyllaOperator.version; annotated <file>: the renovate line above it
@@ -33,8 +33,8 @@ echo "scylla version check: OK (the check refuses versions apart and a version R
 
 # Scylla Manager and its agents, one version: Manager's own image and its backend cluster's agent (scylla-manager's
 # values: image.tag, scylla.agentImage.tag) and each data environment's agents (scyllaOperator.agentVersion) - restated by
-# hand, no Renovate annotation on any: one moved alone ran a Manager beside agents of another version (the data-operators
-# review, 2026-11-29). A tag's digest is no part of its version.
+# hand, no Renovate annotation on any: one moved alone runs a Manager beside agents of another version. A tag's digest is
+# no part of its version.
 mgr_image() { awk '/^[a-zA-Z]/ {s = ($0 ~ /^image:/)} s && /^  tag: / {sub(/^  tag: */, ""); sub(/@.*/, ""); gsub(/"/, ""); print}' "$1"; }
 mgr_agent() { awk '/^[a-zA-Z]/ {s = ($0 ~ /^scylla:/); a = 0} s && /^  agentImage:/ {a = 1; next} s && /^  [a-zA-Z]/ {a = 0} a && /^    tag: / {sub(/^    tag: */, ""); sub(/@.*/, ""); gsub(/"/, ""); print}' "$1"; }
 env_agent() { awk '/^[a-zA-Z]/ {s = ($0 ~ /^scyllaOperator:/)} s && /^  agentVersion: / {sub(/^  agentVersion: */, ""); sub(/@.*/, ""); gsub(/"/, ""); print}' "$1"; }

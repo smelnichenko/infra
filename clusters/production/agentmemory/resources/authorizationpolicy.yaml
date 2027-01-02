@@ -4,7 +4,7 @@
 #
 # The other half of the mesh's part is NOT here: the database's own AuthorizationPolicy
 # (schnappy-production-postgres, platform's schnappy-mesh) lists the service accounts it admits on 5432, and
-# schnappy-production-agentmemory must be in that list before production enforces it. Today it is a dry run
+# schnappy-production-agentmemory must be in that list before production enforces it. It is a dry run
 # (authorizationPolicies.dryRun.postgres), so nothing is refused. A second ALLOW policy for those pods made here would
 # be wrong either way: enforced, it would be the only one that counts and refuse every other client; as a dry run, it
 # would stay one when the chart's is enforced.

@@ -5,9 +5,8 @@ alerts:
   enabled: true
 
 app:
-  # two: with one replica and maxSurge 0 every deploy took pmon.dev down; now a deploy rolls one at a time. Each scheduled
-  # check runs once across both (a claim row per slot, monitor f5c59ab; proven on test 2026-10-18) (operator: "give it 2
-  # replicas!")
+  # two: a deploy rolls one at a time (with one replica and maxSurge 0 every deploy takes pmon.dev down). Each scheduled
+  # check runs once across both (a claim row per slot)
   replicas: 2
   javaOpts: -Xmx2g -XX:+UseZGC -XX:+UseStringDeduplication
   image:
@@ -24,8 +23,7 @@ app:
     maxLifetime: 1200000
   resources:
     # CPU request sized from the load test: monitor peaks ~4.4 cores under a
-    # 1000 req/s stress run; 750m is the guaranteed floor (1500m until the
-    # cluster-wide halving of requests on 2026-10-01) while the 6000m limit
+    # 1000 req/s stress run; 750m is the guaranteed floor while the 6000m limit
     # absorbs the burst. The single-node rolling-update wedge is handled
     # by maxSurge:0 on the Deployment, not by starving this request.
     requests: { cpu: 750m, memory: 3Gi, ephemeral-storage: 256Mi }
@@ -33,7 +31,7 @@ app:
 
 site:
   enabled: true
-  # two: a deploy rolls one at a time (the default rolling update), so the site never goes dark (operator 2026-10-18)
+  # two: a deploy rolls one at a time (the default rolling update), so the site never goes dark
   replicas: 2
   dnsResolver: "10.43.0.10"
   image:
@@ -149,20 +147,18 @@ chessService:
     requests: { cpu: 500m, memory: 1536Mi }
     limits: { cpu: 3000m, memory: 2Gi }
 
-# masi — job registry with reviewed CV tuning (/api/masi). On in production since 2026-10-18 (operator: "Deploy masi to
-# prod"). AI on its own Vault path schnappy/ai-masi holding the same key as test (ops/.env MASI_ANTHROPIC_API_KEY =
-# ANTHROPIC_API_KEY, operator 2026-10-18): each namespace has its own 2.30 USD/day ledger, so the key can spend up to
-# 4.60 USD a day while test and production both run. tuning.auto off (a Prepare in the UI is what costs a tune); the
-# background analysis, AI match and company visits run once sources are switched on (a fresh database has all off).
-# The partner API is off (masi.partner.enabled defaults to false; operator 2026-10-18: until further notice).
-# One replica until masi runs as equal pods.
+# masi — job registry with reviewed CV tuning (/api/masi). AI on its own Vault path schnappy/ai-masi holding the same
+# key as test (ops/.env MASI_ANTHROPIC_API_KEY = ANTHROPIC_API_KEY): each namespace has its own daily ledger, so the
+# key can spend both budgets while test and production both run. tuning.auto off (a Prepare in the UI is what costs a
+# tune); the background analysis, AI match and company visits run once sources are switched on (a fresh database has
+# all off). The partner API is off (masi.partner.enabled defaults to false).
 # To stop it: replicas: 0 and ai.enabled: false, keeping enabled: true - enabled: false only stops RENDERING masi, and
 # this app syncs without prune, so its Deployment would keep running (AI and collectors on) with its alerts gone.
 # Removing it for good is deleting its resources by name with the operator's OK, never a prune.
 masiService:
   enabled: true
-  # The GitHub source asks for deadlineSeconds 7200 and was silently held to 900 by the code. Two hours is what its
-  # cursor sweep needs; every other source keeps its own much shorter deadline and is unaffected.
+  # The GitHub source asks for deadlineSeconds 7200: two hours is what its cursor sweep needs. Every other source keeps
+  # its own much shorter deadline and is unaffected.
   collect:
     maxDeadline: "7200s"
   image:
@@ -170,87 +166,69 @@ masiService:
     pullPolicy: IfNotPresent
     tag: "d31da68"  # masi
   http:
-    # any public host (plan 104 PR 1, masi #124; operator 2026-10-19 of the exact-name list: "fuck that guard...
-    # idiocy"): a new source needs no host entry. Internal addresses stay refused by masi's UrlValidator and by the
-    # pod's network policy. Ships in the same push as masi e0dc51a: an older image reads "*" as a literal host.
+    # any public host: a new source needs no host entry. Internal addresses stay refused by masi's UrlValidator and by
+    # the pod's network policy.
     allowedHosts: ["*"]
-  # two equal pods (plan 099; operator 2026-10-19: "1 pod again?" / one pod "better suits test env"): every pod runs every
-  # lane, claims per slot and per package in the database; the chart halves the browser's sessions per pod and adds a
-  # disruption budget. Test stays at one.
+  # two equal pods: every pod runs every lane, claims per slot and per package in the database; the chart halves the
+  # browser's sessions per pod and adds a disruption budget. Test stays at one.
   replicas: 2
-  # more heap than test's 512m for production's data; two virtual-thread carriers kept even if the limit drops to one CPU.
-  # 1 GiB (2026-11-11): at 768m the contact-pictures lane ran out of heap 11-44 times an hour all day; the face models'
-  # native memory lives outside it, so the container limit keeps its room. An OutOfMemoryError exits the JVM: one had left a
-  # pod an hour with its HTTP pool shut down, failing every run it took; the heap is dumped to /tmp (the pod's emptyDir,
-  # kept across a container restart) to find what filled it - copy it out with kubectl cp before the pod goes.
-  # 3 GiB (operator, 2026-11-12: "let it be 3G"; 1.5 GiB earlier that day): the heap's 7-day peak was 948 MiB of the
-  # 1 GiB it had, and a places:ee run (EHAK's three layers, two million points simplified as one coverage) needs about
-  # 300 MB more at its peak. The container's limit and request rose with it (below).
+  # 3 GiB of heap for production's data (test has 512m): the contact-pictures lane and a places:ee run (EHAK's three
+  # layers, two million points simplified as one coverage) need it; the face models' native memory lives outside it.
+  # Two virtual-thread carriers kept even if the limit drops to one CPU. An OutOfMemoryError exits the JVM (a pod left
+  # running after one has its HTTP pool shut down and fails every run it takes); the heap is dumped to /tmp (the pod's
+  # emptyDir, kept across a container restart) to find what filled it - copy it out with kubectl cp before the pod goes.
   # Direct buffers (network and file data outside the heap) are freed only when a collection runs; unbounded they may
-  # reach the heap's size: 3 GB of heap + 3 GB of them is past the container's 6.5 GiB. Measured 2026-12-24: 1.9 GB of
-  # them on one pod, the container at 5,931 of 6,656 MiB, the heap's live data 0.3 GB. Bounded at 768 MB (at the bound
-  # the JVM collects and reuses them: 6 GiB of 16 KB buffers made in a trial, 768 MiB held at most, no error); the
-  # collector starts at 2 GB of heap, not 3, so they are freed sooner.
+  # reach the heap's size: 3 GB of heap + 3 GB of them is past the container's 6.5 GiB. Bounded at 768 MB (at the bound
+  # the JVM collects and reuses them); the collector starts at 2 GB of heap, not 3, so they are freed sooner.
   javaOpts: -Xmx3g -XX:SoftMaxHeapSize=2g -XX:MaxDirectMemorySize=768m -XX:+UseZGC -Djdk.virtualThreadScheduler.parallelism=2 -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/tmp
   resources:
-    # 250m as test: at 50m a busy node made startup overrun the 300 s startup probe (test, 2026-09-26). Memory at the
-    # measured working set (test's container: 827Mi on a 512m heap; more heap here), not below it
+    # 250m as test: at 50m a busy node makes startup overrun the 300 s startup probe. Memory at the measured working
+    # set (test's container: 827Mi on a 512m heap; more heap here), not below it
     requests: { cpu: 250m, memory: 2Gi }
-    # 3 GiB for the face models (2026-11-09): about 1 GB without them, over 2 GiB in the first pass. With the 3 GiB heap
-    # 6.5 GiB (2026-11-13; 5 GiB the day before was too little - the kernel killed a pod at it 10 min after a deploy, in
-    # the boot's picture pass, and the other reached it too): the heap at its cap 3 GiB, ~0.25 GiB beside it (metaspace,
-    # code), ~1.9 GiB native (the face models, malloc, threads - anon less non-heap, measured) and ~1.1 GiB page cache (the
-    # models' files, the jars - reclaimable, but squeezed out the models page in again and again). The request 2 GiB, as
-    # a pod far above its request is the first evicted when the node runs short (ten: 62 GiB, 42 in use)
+    # 6.5 GiB: the heap at its cap 3 GiB, ~0.25 GiB beside it (metaspace, code), ~1.9 GiB native (the face models,
+    # malloc, threads) and ~1.1 GiB page cache (the models' files, the jars - reclaimable, but squeezed out the models
+    # page in again and again). The request 2 GiB, as a pod far above its request is the first evicted when the node
+    # runs short
     limits: { cpu: 2000m, memory: 6656Mi }
   ai:
-    # no enabled value since 2026-12-14: AI on/off is masi's web UI setting (app_flag ai.enabled, 'true' in production)
+    # no enabled value: AI on/off is masi's web UI setting (app_flag ai.enabled, 'true' in production)
     existingSecret: "schnappy-production-masi-ai"
     workspaceId: ""
     tuningModel: "claude-sonnet-5"
     extractModel: "claude-haiku-4-5-20251001"
     matchModel: "claude-haiku-4-5-20251001"
-    # December 2026 only (operator 2026-12-14: use the budget saved while the lanes were off 11-21..12-14): the month
-    # gets November's unspent 6.39 USD (18.61 of 25 spent) on top of its 25, and the day 4.00 so the lanes' shares
-    # (SCORE 0.20, MATCH 0.40 since 2026-12-22) can spend it on the backlog before the month ends.
-    # ON 2027-01-01: dailyBudgetUsd "2.30", monthlyBudgetUsd "31.00" (operator 2026-12-22; it was 25 until December, which
-    # MATCH at 0.40 would spend by about the 24th, and every AI call then stops until the next month).
+    # a one-month raise, so the lanes can spend an earlier month's unspent budget on the backlog. The regular values:
+    # dailyBudgetUsd "2.30", monthlyBudgetUsd "31.00"
     dailyBudgetUsd: "4.00"
     monthlyBudgetUsd: "31.40"
   tuning:
     auto: false
   analysis:
-    # on again from 2026-12-14 (operator: turn the lanes on; the account answers - calls OK at 18:56). Off 2026-11-21..12-14
-    # when the prepaid credit ran out. The deployment carries the lanes' state; the web UI's switches (masi /lanes) hold
-    # no row while these say it.
+    # The deployment carries the lanes' state; the web UI's switches (masi /lanes) hold no row while these say it.
     auto: true
     perTick: 10
     matchAuto: true
     matchPerTick: 10
   census:
-    # on from 2026-11-09 (plan 109 PR 2b, approved "ok to all ... go"): the monthly board census - paced per vendor,
-    # Workable left out (its Cloudflare still banned production's address after the first census)
+    # the monthly board census - paced per vendor, Workable left out (its Cloudflare bans production's address)
     enabled: true
   enrich:
     enabled: true
     contactPictures:
       enabled: true
-      # 5 a tick at 10 minutes, capped at 100 a day: the cap ran out inside three hours and covered 100 of the 6417
-      # contacts that have one, so the people list was 98% faceless. 40 a tick fills the day's allowance in one pass.
+      # 40 a tick fills the day's allowance in one pass.
       perTick: 40
       maxRequestsPerDay: 2000
-      # off: LinkedIn renders a company page in a browser for 60 s a contact, and it is not a source the operator
-      # asked for. The e-mail sources (Gravatar, unavatar) and the company's own site are what collect here.
+      # off: LinkedIn renders a company page in a browser for 60 s a contact. The e-mail sources (Gravatar, unavatar)
+      # and the company's own site are what collect here.
       linkedin: false
-      # on (2026-11-07): DuckDuckGo read by a regular browser on the pod's virtual screen with the regular Chrome agent of
-      # its own version; masi fetches DuckDuckGo's proxy only, never Bing, tries at most three results that name the
-      # contact, and keeps none the portrait check could not judge (masi 4c946a4 - failing open, it kept ~200 at 15:11)
+      # on: DuckDuckGo read by a regular browser on the pod's virtual screen with the regular Chrome agent of its own
+      # version; masi fetches DuckDuckGo's proxy only, never Bing, tries at most three results that name the contact,
+      # and keeps none the portrait check could not judge
       nameSearch: true
-      # on (2026-11-09, the operator): a similar face only adds a "possible connection" on the person's page, nothing
-      # merges. 0.6 from ops plan 111: over LFW's 29.6 M pairs of different people 1.4 false matches in 1,000,000, 99.0% of
-      # same-person pairs kept; on production's 732 faces nothing lies between 0.322 and 0.661. 0.7 links strangers
-      # on (2026-11-09, the operator): a similar face only adds a "possible connection" on the person's page, nothing
-      # merges. 0.6 from ops plan 111; 0.7 links strangers. Needs the 3 GiB above: at 2 GiB the first pass was OOMKilled
+      # on: a similar face only adds a "possible connection" on the person's page, nothing merges. At 0.6, over LFW's
+      # 29.6 M pairs of different people, 1.4 false matches in 1,000,000 and 99.0% of same-person pairs kept; 0.7 links
+      # strangers. The face models need the container's memory limit above
       face: true
       faceThreshold: "0.6"
   mail:
@@ -265,36 +243,34 @@ masiService:
     # the virtual assistant's own Gmail (its correspondence, not masi's system mail): username + app password
     gmailUsername: "sergei.melnichenko@gmail.com"
   collector:
-    # the operator's GitHub PAT (public read only) — pasted here when he makes one; empty = anonymous 60/hour
+    # the operator's GitHub PAT (public read only); empty = anonymous 60/hour
     githubToken: ""
     # the operator's LinkedIn session cookie (li_at): with it the wildcard reads the company pages themselves
   alerts:
     # on: one mail a day at 06:00 - the AI matches at the score or above (a source's trouble is the Sources page's, never an
-    # alert). A match has 1 to 100: 0.8, as it stood, let every one through
+    # alert). A match has 1 to 100
     enabled: true
     to: sergei.melnichenko@gmail.com
     matchScore: 80
   apply:
-    # Send on the operator's click (plan 103; operator 2026-10-19: "Send on my click", "deploy masi to prod as soon as
-    # it is ready"): a REVIEWED package mailed to the contact its own posting names, one press = one mail, never on a
-    # schedule. Production is the environment that mails real recruiters ("production is the main/mail environment");
-    # the Vagrant copy's overlay switches this off. Resend signs pmon.dev only, so the sender is a pmon.dev address and
-    # a recruiter's answer reaches the operator through Reply-To; the Bcc is the operator's copy of what was sent.
+    # Send on the operator's click: a REVIEWED package mailed to the contact its own posting names, one press = one
+    # mail, never on a schedule. Production is the environment that mails real recruiters; the Vagrant copy's overlay
+    # switches this off. Resend signs pmon.dev only, so the sender is a pmon.dev address and a recruiter's answer
+    # reaches the operator through Reply-To; the Bcc is the operator's copy of what was sent.
     enabled: true
     production: true
     from: "Sergei Melnichenko <apply@pmon.dev>"
     replyTo: sergei.melnichenko@gmail.com
     bcc: sergei.melnichenko@gmail.com
   search:
-    # the search by address and by distance (ops plan 115): schnappy-production-data's OpenSearch. On, masi gets its
-    # address (MASI_SEARCH_URL), the egress rule to it and the search's two alerts (MasiSearchBehind, MasiSearchNotReady);
-    # masi's pods restart once and build the four indexes from Postgres. After the masi image that has the search is
-    # promoted: an older image does not read the address
+    # the search by address and by distance: schnappy-production-data's OpenSearch. On, masi gets its address
+    # (MASI_SEARCH_URL), the egress rule to it and the search's two alerts (MasiSearchBehind, MasiSearchNotReady), and
+    # builds the four indexes from Postgres
     enabled: true
   browser:
     enabled: true
-    # production's own: seven minors moved by the chart default unseen in this repo's diff (the wave-patches review,
-    # 2026-11-29). The release masi's own tests and CI run (its BrowserTestSupport and pipelines: the same digest)
+    # production's own, not the chart's default: a change of it shows in this repo's diff. The release masi's own
+    # tests and CI run (its BrowserTestSupport and pipelines: the same digest)
     image:
       repository: ghcr.io/browserless/chromium
       tag: "v2.68.0@sha256:73ac8ef8dad161361ca3c4f1087db845670690b593861e7147f0d9b8ab02ceb4"

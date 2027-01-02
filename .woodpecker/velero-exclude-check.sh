@@ -1,8 +1,7 @@
 #!/bin/sh
 # Every Job and CronJob manifest under clusters/ carries velero.io/exclude-from-backup on its pod template: a Job's pod
-# that ends while the weekly backup reads its volumes makes that backup PartiallyFailed (production, every week until
-# 2026-10-11). The pod template read by indentation (template: / metadata: / labels:), as platform's
-# chart-render-checks reads the charts.
+# that ends while the weekly backup reads its volumes makes that backup PartiallyFailed. The pod template read by
+# indentation (template: / metadata: / labels:), as platform's chart-render-checks reads the charts.
 set -eu
 bad=0
 seen=0
@@ -28,7 +27,7 @@ done
 awk '/^  full-weekly:/ {w=1; next} w && /^  [a-z]/ {w=0} w && /excludedNamespaces:/ {x=1; next}
   x && /^ *- *velero *$/ {ok=1} x && !/^ *- / {x=0} END {exit !ok}' clusters/production/velero/values.yaml \
   || { echo "FAIL: the full-weekly schedule does not exclude the velero namespace" >&2; bad=1; }
-# a scan that reads nothing is no pass: the manifests hold two CronJobs (etcd-backup, the stale-PR sweeper) today
+# a scan that reads nothing is no pass: the manifests hold at least two CronJobs (etcd-backup, the stale-PR sweeper)
 [ "$seen" -ge 2 ] || { echo "FAIL: the scan saw $seen Job/CronJob(s) under clusters/ - it reads nothing" >&2; bad=1; }
 [ "$bad" = 0 ] && echo "velero exclude check: OK"
 exit "$bad"

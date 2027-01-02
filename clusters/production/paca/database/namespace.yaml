@@ -1,4 +1,4 @@
-# Paca's namespace (ops plan 138: the board of the software factory, on trial), declared so that its labels are there
+# Paca's namespace (the board of the software factory, on trial), declared so that its labels are there
 # from the first sync.
 apiVersion: v1
 kind: Namespace

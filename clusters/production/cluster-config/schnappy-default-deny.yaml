@@ -95,9 +95,7 @@ spec:
         - protocol: TCP
           port: 9000
     # Observability: OTLP traces to Tempo (apps) and k6 smoke remote-write to
-    # Mimir (the k6 pod runs without a sidecar). Neither was allowed: prod
-    # spans failed to export and every smoke run logged "Failed to send the
-    # time series" while still exiting 0. Scoped to the receiving pods.
+    # Mimir (the k6 pod runs without a sidecar). Scoped to the receiving pods.
     - to:
         - namespaceSelector:
             matchLabels:

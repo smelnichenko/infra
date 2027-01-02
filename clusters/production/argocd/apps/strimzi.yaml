@@ -7,7 +7,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-1"
   # no resources finalizer: deleting this Application (a root prune, by hand) must never cascade to its CRDs and
   # every Kafka and its topics with them. Its chart offers no CRD annotations (external-secrets' carry Prune=false,Delete=false),
-  # and automated prune is off (the wave-patches review, 2026-11-27)
+  # and automated prune is off
 spec:
   project: default
   sources:
@@ -25,7 +25,7 @@ spec:
     namespace: strimzi
   syncPolicy:
     # no automated prune (as every app here): a resource the chart stops rendering stays until a person deletes it - a
-    # prune would have deleted what Strimzi's CRDs and the Kafka clusters hang on
+    # prune would delete what Strimzi's CRDs and the Kafka clusters hang on
     automated:
       selfHeal: true
     syncOptions:

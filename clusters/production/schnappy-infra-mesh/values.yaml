@@ -47,11 +47,11 @@ gatewayLanOnly:
     - hubble.pmon.dev
     - reports.pmon.dev
     - runbooks.pmon.dev
-    # agentmemory, the factory agents' memory in Hindsight's place (agentmemory/resources/): its API asks for its bearer
+    # agentmemory, the factory agents' memory (agentmemory/resources/): its API asks for its bearer
     # secret, and its viewer's page - which holds no memory - answers anybody who reaches it. The LAN alone, for the
     # same clients
     - memory.pmon.dev
-  # masi's MCP endpoint, LAN-only for now (decided 2026-12-02): its tools are not reachable from outside the home
+  # masi's MCP endpoint, LAN-only for now: its tools are not reachable from outside the home
   # network, a copied token included. Its prefix covers every form masi serves - Istio decodes a letter's %-escape,
   # resolves ./ and ../ and merges doubled slashes (istiod's pathNormalization MERGE_SLASHES) before matching; masi's
   # own firewall refuses the raw forms besides. The way back: its probe URLs first (plain and with a doubled slash, in

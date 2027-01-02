@@ -63,8 +63,7 @@ spec:
       ports:
         - protocol: TCP
           port: 3000
-    # Its own database, since the SQLite file was replaced: without this the server reached out to
-    # woodpecker-postgres-rw:5432 and got "connect: connection timed out" on every start, retrying forever.
+    # Its own database: without this the server's connection to woodpecker-postgres-rw:5432 times out at every start.
     - to:
         - podSelector:
             matchLabels:
@@ -134,8 +133,8 @@ spec:
         - podSelector: {}
   egress:
     # To Pi VIP: Caddy's HTTPS (the registry; Nexus - nexus.pmon.dev, nexus-docker.pmon.dev) and Forgejo's own port (the
-    # clone). Nexus's plain ports 8081 and 8082 are closed to builds (ops plan 130, 2026-12-11): an address left on plain
-    # HTTP fails its build instead of passing unnoticed
+    # clone). Nexus's plain ports 8081 and 8082 are closed to builds: an address left on plain HTTP fails its build
+    # instead of passing unnoticed
     - to:
         - ipBlock:
             cidr: 192.168.11.5/32
@@ -223,11 +222,10 @@ spec:
         - protocol: TCP
           port: 53
 ---
-# The Postgres cluster that replaced the SQLite file.
+# Woodpecker's Postgres cluster.
 #
-# default-deny covers this namespace, so without a policy the instance's initdb job could not reach the API server
-# (measured 2026-11-01: "dial tcp 10.43.0.1:443: i/o timeout", the job retried until it failed) and the server could
-# not connect to it once it started.
+# default-deny covers this namespace, so without a policy the instance's initdb job cannot reach the API server and
+# the server cannot connect to the instance.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

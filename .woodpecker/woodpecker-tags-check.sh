@@ -1,6 +1,6 @@
 #!/bin/sh
 # Woodpecker's server and agent run one release (clusters/production/woodpecker/values.yaml): an agent of another
-# version than its server is untested - the values file only said so in a comment. Reads both image tags.
+# version than its server is untested. Reads both image tags.
 set -eu
 f=clusters/production/woodpecker/values.yaml
 fail() { echo "woodpecker tags check: FAIL: $*" >&2; exit 1; }

@@ -1,6 +1,5 @@
-# Scylla Manager 3.14.1, the 3.14 line's newest (the chart v1.24.0 ships 3.14.1); by digest as the chart pins its own.
-# scylla-operator 1.24's support matrix holds Manager 3.13 - 3.14. 3.14 is the first Manager that knows ScyllaDB 2026.4
-# (3.13 stops at 2026.3), so it moves before that release line. Manager and every agent one version
+# Scylla Manager, pinned by digest as the chart pins its own: a version inside scylla-operator's support matrix that
+# knows the ScyllaDB release line the clusters run. Manager and every agent one version
 # (.woodpecker/scylla-version-check.sh)
 image:
   tag: 3.14.1@sha256:219a5fa7c3b47377fcb94a8e6ae17e33a07e61039326966a68ef86edd4ec8a0a
@@ -14,14 +13,12 @@ resources:
     memory: 512Mi
 
 scylla:
-  # the backend cluster's ScyllaDB, pinned by tag alone: the chart's default, unpinned, moved it with the chart (v1.23.0's
-  # to 2026.3.4, a release line, one way, inside a unit not labelled so - the data-operators review, 2026-11-29). Moved
-  # on purpose only, its own change with Manager's data backed up first - never by a chart's default.
-  # 2026.3.8 since 2026-12-25 (from 2026.2.5), the version the app clusters run: scylla-operator 1.24's support matrix
-  # holds 2026.3 - 2026.4 and no 2026.2, and Manager 3.13 holds 2026.3 - so it moves before the operator does
+  # the backend cluster's ScyllaDB, pinned by tag alone: the chart's default, unpinned, moves it with the chart - a
+  # release line, one way. Moved on purpose only, its own change with Manager's data backed up first, to a version
+  # inside scylla-operator's and Manager's support matrices
   scyllaImage:
     tag: 2026.3.8
-  # the backend cluster's agent with the Manager, 3.14.1 (as the chart v1.24.0 ships) - by digest as the chart pins its own
+  # the backend cluster's agent, the Manager's version - by digest as the chart pins its own
   agentImage:
     tag: 3.14.1@sha256:7d48a00956a6e7e4085068758569f649cce1809dc95e7002162082e22675968e
   developerMode: true
@@ -40,7 +37,7 @@ scylla:
           cpu: 500m
           memory: 512Mi
       # the operator's webhook fills this default in on every apply; stated here so Argo's server-side apply does not
-      # predict its removal and loop OutOfSync (the drift 808c943 once hid by ignoring the whole .spec)
+      # predict its removal and loop OutOfSync
       agentResources:
         requests:
           cpu: 50m

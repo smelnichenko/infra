@@ -4,7 +4,7 @@ vault:
 
 app:
   # two: a deploy rolls one at a time, so the API never goes dark; each scheduled check runs once across both (a claim
-  # row per slot, monitor f5c59ab) (operator 2026-10-18: "give it 2 replicas!")
+  # row per slot)
   replicas: 2
   javaOpts: -Xmx1g -XX:+UseZGC
   image:
@@ -19,7 +19,7 @@ app:
 
 site:
   enabled: true
-  # two: a deploy rolls one at a time (the default rolling update), so the site never goes dark (operator 2026-10-18)
+  # two: a deploy rolls one at a time (the default rolling update), so the site never goes dark
   replicas: 2
   dnsResolver: "10.43.0.10"
   image:
@@ -130,9 +130,8 @@ chessService:
     requests: { cpu: 25m, memory: 256Mi }
     limits: { cpu: 1000m, memory: 1Gi }
 
-# masi — job registry with reviewed CV tuning (/api/masi). tuning.auto stays off and the
-# daily budget is 1 USD: the test namespace must never spend real money on its own. AI stays
-# disabled until MASI_ANTHROPIC_API_KEY is seeded (ops .env → Vault <prefix>/ai-masi).
+# masi — job registry with reviewed CV tuning (/api/masi). tuning.auto stays off: the test
+# namespace must never spend real money on its own.
 masiService:
   enabled: true
   image:
@@ -141,45 +140,34 @@ masiService:
     tag: "d31da68"  # masi
   replicas: 1
   # two carriers for virtual threads on one CPU: a request thread is never left waiting behind one busy virtual thread
-  # (2026-09-26: two collectors parsing on the only carrier starved the health endpoint; collectors now have platform
-  # threads, masi #65 — this covers the next CPU-heavy task put on a virtual thread)
+  # (a CPU-heavy task on the only carrier starves the health endpoint)
   javaOpts: -Xmx512m -XX:+UseZGC -Djdk.virtualThreadScheduler.parallelism=2
-  # 250m (500m until the cluster-wide halving of requests on 2026-10-01): at 50m a busy node gave the JVM so little CPU that startup (context 62 s, 7 s unloaded) overran the 300 s
-  # startup probe four times on 2026-09-26 before the fifth start made it
+  # 250m: at 50m a busy node gives the JVM so little CPU that startup (context 62 s, 7 s unloaded) overruns the 300 s
+  # startup probe
   resources:
     requests: { cpu: 250m, memory: 384Mi }
     limits: { cpu: 1000m, memory: 1Gi }
-  # TEST IS THE SMOKE ENVIRONMENT ONLY (operator, 2026-10-19: "test is for smoke test", "stop collecting updating data in
-  # test"): it proves a deploy starts and nothing more - its sources are off, and AI, scoring, matching and enrichment
-  # below are off; masi is verified in production. The history of each switch is kept for when it was on.
+  # Test is the smoke environment only: it proves a deploy starts and nothing more - its sources are off, and AI,
+  # scoring, matching and enrichment below are off; masi is verified in production.
   ai:
-    # on since 2026-09-21: Vault schnappy-test/ai-masi is seeded (for now with the SHARED Anthropic key, see ops/.env).
-    # tuning.auto stays off: a Prepare in the UI is what costs a tune. analysis.auto (below) reads open postings with the
-    # cheap model so the Match column fills - about 0.003 USD a job, under the daily budget and the SCORE share.
-    # no enabled value since 2026-12-14: AI on/off is masi's web UI setting, off by default and off here (no row)
+    # Vault schnappy-test/ai-masi holds the shared Anthropic key (see ops/.env). tuning.auto stays off: a Prepare in the
+    # UI is what costs a tune.
+    # no enabled value: AI on/off is masi's web UI setting, off by default and off here (no row)
     existingSecret: "schnappy-test-masi-ai"
-    # operator 2026-09-22: "make daily limit 2 euro" - 2 EUR at ~1.15 USD/EUR; the analysis lane's SCORE share (20 %)
-    # of it reads ~250 postings a day. The month stays capped at 10 USD.
+    # 2 EUR a day at ~1.15 USD/EUR; the month is capped at 10 USD.
     dailyBudgetUsd: "2.30"
     monthlyBudgetUsd: "10"
   apiDocs:
-    # Swagger for the operator's own testing of the API (2026-09-22); LAN/WireGuard only at the gateway; never in production
+    # Swagger for the operator's own testing of the API; LAN/WireGuard only at the gateway; never in production
     enabled: true
   tuning:
     auto: false
   analysis:
-    # on since 2026-09-22 (operator: "continue", after the first real run): ~246 open jobs at ~0.003 USD each, 10 per
-    # five-minute tick, so the whole backlog is read in about two hours and then only what is new
     auto: false
     perTick: 10
-    # the AI match on since 2026-09-24 (operator: "we need AI matching!"; evaluated first on 187 hand labels: 97 %
-    # agreement, 98 % of its METs right). About 0.008 USD a posting under the MATCH share (0.25 of the 2.30 USD day then,
-    # ~70 a day; 0.40 since 2026-12-22): the ~536 open postings take about eight days, then only what is new
     matchAuto: false
     matchPerTick: 10
   enrich:
-    # on since 2026-09-27 (operator: "enable and continue"): hiring companies' own sites visited in the background —
-    # 5 every ten minutes, most open jobs first, at most 10 public-HTTPS requests a visit, robots.txt honoured
     enabled: false
   mail:
     # the weekly digest to every enabled user with an active CV master (in test: the one test user). Figures and
@@ -200,7 +188,7 @@ tracing:
   enabled: true
   samplingProbability: "1.0"
 
-# k6 smoke runs in production only (operator decision 2026-09-09): no PostSync
+# k6 smoke runs in production only: no PostSync
 # hook and no k6 alerts for the test namespace.
 smokeTest:
   enabled: false

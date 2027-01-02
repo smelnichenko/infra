@@ -23,8 +23,7 @@ clickhouse:
     enabled: true
     endpoint: http://192.168.11.5:9000
     storeIps: [192.168.11.4, 192.168.11.5, 192.168.11.6]
-    # production's own, as its other images here: the chart default moved it unseen in this repo's diff (the
-    # wave-patches review, 2026-11-29)
+    # production's own, as its other images here, not the chart's default: a change of it shows in this repo's diff
     rcloneImage: rclone/rclone:1.76.1@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
 
 fluentbit:
@@ -38,13 +37,11 @@ fluentbit:
   # a chunk waits for ClickHouse however long it is down (a restart on an upgrade), the buffer bounded on disk
   retryLimit: no_limits
   bufferLimit: 512M
-  # a file new while it was down (a container started, a log rotated) from its start - the positions on ten's disk
-  # since the step that put them there keep every other file where it was
+  # a file new while it was down (a container started, a log rotated) is read from its start - the positions on ten's
+  # disk keep every other file where it was
   readFromHead: true
 
-# OpenObserve was retired; logs are queried via Grafana's
-# ClickHouse-Logs datasource. The chart no longer ships the
-# openobserve.* values block.
+# Logs are queried via Grafana's ClickHouse-Logs datasource.
   storage:
     size: 10Gi
     storageClass: local-path
@@ -66,15 +63,15 @@ prometheus:
     - https://reports.pmon.dev/
     - https://runbooks.pmon.dev/
     - https://memory.pmon.dev/
-    # the services' API docs (schnappy-infra-mesh gateway-docs-lan-only, 2026-09-22): one per API root
+    # the services' API docs (schnappy-infra-mesh gateway-docs-lan-only): one per API root
     - https://test.pmon.dev/api/masi/api-docs
     - https://test.pmon.dev/api/swagger-ui/index.html
     - https://test.pmon.dev/api/chess/api-docs
-    # masi's MCP endpoint (schnappy-infra-mesh gatewayLanOnly.paths, 2026-12-02); without the policy masi answers 401
+    # masi's MCP endpoint (schnappy-infra-mesh gatewayLanOnly.paths); without the policy masi answers 401
     - https://pmon.dev/api/masi/mcp
     # the same with a doubled slash: 403 only while the mesh merges slashes (istiod meshConfig pathNormalization
-    # MERGE_SLASHES, 2026-12-03) - without it the gateway passes it and masi's own firewall answers (401). Added once the
-    # setting is live, taken off before it on a way back
+    # MERGE_SLASHES) - without it the gateway passes it and masi's own firewall answers (401). On a way back, taken off
+    # before the setting
     - https://pmon.dev/api/masi//mcp
   scrapeNamespaces:
     - schnappy-production
@@ -127,7 +124,7 @@ grafana:
   enabled: true
   existingSecret: schnappy-grafana
   image: grafana/grafana:13.4.1
-  # Grafana 13's update of its preinstalled plugins at start fails on the read-only root and leaves the Mimir
+  # Grafana's update of its preinstalled plugins at start fails on the read-only root and leaves the Mimir
   # datasource unregistered - off: the image's own plugin versions (platform's grafana-deployment.yaml says why)
   pluginsPreinstallAutoUpdate: false
   host: grafana.pmon.dev
@@ -144,9 +141,8 @@ grafana:
   storage:
     size: 5Gi
     storageClass: local-path
-  # Grafana's database moving to its own CNPG cluster (platform's grafana-cnpg.yaml): stage 1 the cluster, backed up to
-  # the Pi store under its own name; stage 2 database: cnpg (a fresh database - every dashboard and datasource is
-  # provisioned). Its SQLite file had no backup.
+  # Grafana's database: its own CNPG cluster (platform's grafana-cnpg.yaml), backed up to the Pi store under its own
+  # name. Every dashboard and datasource is provisioned.
   cnpg:
     enabled: true
     storage:
@@ -154,10 +150,10 @@ grafana:
       storageClass: local-path
     backup: true
     backupEndpoint: http://192.168.11.5:9000
-    # PostgreSQL 19, archived under its own name (pg_upgrade restarts the timeline; -pg18 stays for the way back)
+    # each major archives under its own name (pg_upgrade restarts the timeline; the earlier major's stays for the way back)
     imageName: ghcr.io/cloudnative-pg/postgresql:19.0-system-trixie@sha256:9bcb0686d78d4e9cd31e704c30356364d705233284e88c30f219460edf2257bf
     backupServerName: schnappy-grafana-pg19
-  # stage 2: Grafana on its CNPG cluster (back: sqlite - its old file is still on the volume)
+  # Grafana on its CNPG cluster (back: sqlite - its file is still on the volume)
   database: cnpg
   resources:
     requests: { cpu: 50m, memory: 256Mi }
@@ -180,8 +176,8 @@ alertmanager:
 
 kubeStateMetrics:
   enabled: true
-  # production's own, as Grafana's, Mimir's and Tempo's: the chart default would move it unseen in this repo's diff (the
-  # batch-5 review); its custom-resource config reads Clusters and ObjectStores (the backup alerts)
+  # production's own, as Grafana's, Mimir's and Tempo's: the chart default would move it unseen in this repo's diff;
+  # its custom-resource config reads Clusters and ObjectStores (the backup alerts)
   image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.21.0
   resources:
     requests: { cpu: 25m, memory: 128Mi }
