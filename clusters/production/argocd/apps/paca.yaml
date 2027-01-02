@@ -1,12 +1,9 @@
-# Paca, the board of the software factory, on trial: people create and watch cards at paca.pmon.dev;
-# the agents' bridge, in agent-box's container on karabas, connects out to it and runs Claude Code on a card.
+# Paca, the board of the software factory: people create and watch cards at paca.pmon.dev; the agents' bridges, in
+# the factory's boxes, connect out to it and run Claude Code on a card.
 #
-#   paca-database   the namespace and the CloudNativePG cluster (database/), before the chart: its services do not
-#                   start without their database
+#   paca-database   the namespace and the CloudNativePG cluster (database/), after the CNPG operator (wave -3) and
+#                   before the chart: its services do not start without their database
 #   paca            the upstream OCI chart with values.yaml, and our route (resources/)
-#
-# Sync waves -2 and -1: before wave 0, where the root application itself is - an application in root's own wave or
-# after it is never reached while root waits on its own health.
 #
 # Made once by hand, not in git (values.yaml says which): the Secrets paca-secrets and paca-rustfs.
 apiVersion: argoproj.io/v1alpha1
