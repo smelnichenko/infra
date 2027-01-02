@@ -197,8 +197,8 @@ masiService:
     tuningModel: "claude-sonnet-5"
     extractModel: "claude-haiku-4-5-20251001"
     matchModel: "claude-haiku-4-5-20251001"
-    dailyBudgetUsd: "2.30"
-    monthlyBudgetUsd: "31.00"
+    dailyBudgetUsd: "4.00"
+    monthlyBudgetUsd: "40.00"
   tuning:
     auto: false
   analysis:
